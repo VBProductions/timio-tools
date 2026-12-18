@@ -134,8 +134,11 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
     <textarea id="tts-text" rows="3" placeholder="Where is the cow?&#10;Where is the duck?" style="flex:1 1 100%;font:16px Inter,system-ui,sans-serif;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);resize:vertical"></textarea>
     <div class="side">
       <label style="display:flex;gap:6px;align-items:center;font-size:14px">Voice <select id="tts-voice">
-        <option value="nl_BE-nathalie-medium" selected>Dutch, Nathalie</option>
-        <option value="nl_BE-rdh-medium">Dutch, RDH</option>
+        <option value="nl_NL-pim-medium" selected>Dutch (Netherlands), Pim</option>
+        <option value="nl_NL-ronnie-medium">Dutch (Netherlands), Ronnie</option>
+        <option value="nl_NL-alex-medium">Dutch (Netherlands), Alex</option>
+        <option value="nl_BE-nathalie-medium">Dutch (Belgium), Nathalie</option>
+        <option value="nl_BE-rdh-medium">Dutch (Belgium), RDH</option>
         <option value="en_US-hfc_female-medium">English (US), female</option>
         <option value="more">More voices…</option>
       </select></label>
@@ -697,10 +700,20 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   const TTS_URLS = ['https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm', 'https://esm.sh/@diffusionstudio/vits-web@1.0.3'];
   let ttsLib = null, ttsBusy = false;
   const tmsg = (s) => { $('tts-msg').textContent = s; };
+  // newer Netherlands-Dutch Piper voices that vits-web doesn't list yet; they live in rhasspy/piper-voices on Hugging Face
+  // (vits-web joins its own base address and this path, so the path climbs out of its folder to rhasspy's)
+  const EXTRA_VOICES = {
+    'nl_NL-pim-medium': 'nl/nl_NL/pim/medium/nl_NL-pim-medium.onnx',
+    'nl_NL-ronnie-medium': 'nl/nl_NL/ronnie/medium/nl_NL-ronnie-medium.onnx',
+    'nl_NL-alex-medium': 'nl/nl_NL/alex/medium/nl_NL-alex-medium.onnx',
+  };
+  function addVoices(lib) {
+    try { for (const [k, v] of Object.entries(EXTRA_VOICES)) if (lib.PATH_MAP && !lib.PATH_MAP[k]) lib.PATH_MAP[k] = '../../../../rhasspy/piper-voices/resolve/main/' + v; } catch (e) { /* list is read-only: these voices stay unavailable */ }
+  }
   async function loadTts() {
     if (ttsLib) return ttsLib;
     let last;
-    for (const u of TTS_URLS) { try { ttsLib = await import(u); return ttsLib; } catch (e) { last = e; } }
+    for (const u of TTS_URLS) { try { ttsLib = await import(u); addVoices(ttsLib); return ttsLib; } catch (e) { last = e; } }
     throw new Error('the speech engine could not be loaded (' + (last && last.message || last) + ')');
   }
   async function speak(text) {
@@ -746,15 +759,16 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   $('tts-voice').addEventListener('change', async () => {
     const sel = $('tts-voice');
     if (sel.value !== 'more') return;
-    sel.value = 'nl_BE-nathalie-medium'; sel.disabled = true; tmsg('Loading the list of voices…');
+    sel.value = 'nl_NL-pim-medium'; sel.disabled = true; tmsg('Loading the list of voices…');
     try {
       const lib = await loadTts(), v = await lib.voices();
-      const list = (Array.isArray(v) ? v : Object.entries(v).map(([key, x]) => ({ key, ...x }))).filter((x) => x && x.key && !/^nl_NL-/.test(x.key)); // the nl_NL voices are known to sound wrong (garbled); the nl_BE ones are good
+      const extra = Object.keys(EXTRA_VOICES).map((key) => ({ key, name: key.split('-')[1], quality: 'medium', language: { name_english: 'Dutch', country_english: 'Netherlands' } }));
+      const list = [...extra, ...(Array.isArray(v) ? v : Object.entries(v).map(([key, x]) => ({ key, ...x }))).filter((x) => x && x.key && !/^nl_NL-mls/.test(x.key) && !EXTRA_VOICES[x.key])]; // the nl_NL mls voices are known to sound garbled
       const lang = (x) => (x.language && (x.language.name_english + (x.language.country_english ? ' (' + x.language.country_english + ')' : ''))) || x.key.split('-')[0];
       list.sort((a, b) => lang(a).localeCompare(lang(b)) || a.key.localeCompare(b.key));
       sel.textContent = '';
       for (const x of list) { const o = el('option', null, lang(x) + ', ' + (x.name || x.key.split('-')[1]) + (x.quality ? ' (' + x.quality.replace('_', ' ') + ')' : '')); o.value = x.key; sel.append(o); }
-      sel.value = list.some((x) => x.key === 'nl_BE-nathalie-medium') ? 'nl_BE-nathalie-medium' : list[0].key;
+      sel.value = 'nl_NL-pim-medium';
       tmsg(list.length + ' voices. "medium" sounds best; "low" downloads faster.');
     } catch (e) { ttsFail(e); }
     sel.disabled = false;
