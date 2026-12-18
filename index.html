@@ -134,12 +134,67 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
     <textarea id="tts-text" rows="3" placeholder="Where is the cow?&#10;Where is the duck?" style="flex:1 1 100%;font:16px Inter,system-ui,sans-serif;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);resize:vertical"></textarea>
     <div class="side">
       <label style="display:flex;gap:6px;align-items:center;font-size:14px">Voice <select id="tts-voice">
-        <option value="nl_NL-pim-medium" selected>Dutch (Netherlands), Pim</option>
-        <option value="nl_NL-ronnie-medium">Dutch (Netherlands), Ronnie</option>
-        <option value="nl_NL-alex-medium">Dutch (Netherlands), Alex</option>
-        <option value="nl_BE-nathalie-medium">Dutch (Belgium), Nathalie</option>
-        <option value="nl_BE-rdh-medium">Dutch (Belgium), RDH</option>
-        <option value="en_US-hfc_female-medium">English (US), female</option>
+        <optgroup label="Arabic (MSA)">
+          <option value="ar_JO-kareem-medium">Male · Kareem</option>
+        </optgroup>
+        <optgroup label="Brazilian Portuguese">
+          <option value="pt_BR-faber-medium">Male · Faber</option>
+          <option value="pt_BR-cadu-medium">Male · Cadu</option>
+        </optgroup>
+        <optgroup label="Chinese (Mandarin)">
+          <option value="zh_CN-huayan-medium">Female · Huayan</option>
+          <option value="zh_CN-chaowen-medium">Chaowen</option>
+        </optgroup>
+        <optgroup label="Danish">
+          <option value="da_DK-talesyntese-medium">Male · Talesyntese</option>
+        </optgroup>
+        <optgroup label="Dutch">
+          <option value="nl_NL-pim-medium" selected>Male · Pim (Netherlands)</option>
+          <option value="nl_BE-nathalie-medium">Female · Nathalie (Belgium)</option>
+          <option value="nl_NL-ronnie-medium">Male · Ronnie (Netherlands)</option>
+          <option value="nl_BE-rdh-medium">Male · RDH (Belgium)</option>
+        </optgroup>
+        <optgroup label="European Portuguese">
+          <option value="pt_PT-tugão-medium">Male · Tugão</option>
+        </optgroup>
+        <optgroup label="European Spanish">
+          <option value="es_ES-davefx-medium">Male · Davefx</option>
+        </optgroup>
+        <optgroup label="French">
+          <option value="fr_FR-siwis-medium">Female · Siwis</option>
+          <option value="fr_FR-tom-medium">Male · Tom</option>
+        </optgroup>
+        <optgroup label="German">
+          <option value="de_DE-kerstin-medium">Female · Kerstin</option>
+          <option value="de_DE-thorsten-medium">Male · Thorsten</option>
+        </optgroup>
+        <optgroup label="Italian">
+          <option value="it_IT-paola-medium">Female · Paola</option>
+          <option value="it_IT-riccardo-x_low">Male · Riccardo</option>
+        </optgroup>
+        <optgroup label="Latin American Spanish">
+          <option value="es_AR-daniela-high">Female · Daniela (Argentina)</option>
+          <option value="es_MX-ald-medium">Male · Ald (Mexico)</option>
+        </optgroup>
+        <optgroup label="Norwegian">
+          <option value="no_NO-talesyntese-medium">Talesyntese</option>
+        </optgroup>
+        <optgroup label="Polish">
+          <option value="pl_PL-gosia-medium">Female · Gosia</option>
+          <option value="pl_PL-darkman-medium">Male · Darkman</option>
+        </optgroup>
+        <optgroup label="Swedish">
+          <option value="sv_SE-lisa-medium">Female · Lisa</option>
+          <option value="sv_SE-nst-medium">NST</option>
+        </optgroup>
+        <optgroup label="UK English">
+          <option value="en_GB-alba-medium">Female · Alba</option>
+          <option value="en_GB-alan-medium">Male · Alan</option>
+        </optgroup>
+        <optgroup label="US English">
+          <option value="en_US-hfc_female-medium">Female · HFC female</option>
+          <option value="en_US-hfc_male-medium">Male · HFC male</option>
+        </optgroup>
         <option value="more">More voices…</option>
       </select></label>
       <label style="display:flex;gap:6px;align-items:center;font-size:14px">First line as <select id="tts-key"></select></label>
@@ -1708,11 +1763,12 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
   const tmsg = (s) => { $('tts-msg').textContent = s; };
   // newer Netherlands-Dutch Piper voices that vits-web doesn't list yet; they live in rhasspy/piper-voices on Hugging Face
   // (vits-web joins its own base address and this path, so the path climbs out of its folder to rhasspy's)
-  const EXTRA_VOICES = {
-    'nl_NL-pim-medium': 'nl/nl_NL/pim/medium/nl_NL-pim-medium.onnx',
-    'nl_NL-ronnie-medium': 'nl/nl_NL/ronnie/medium/nl_NL-ronnie-medium.onnx',
-    'nl_NL-alex-medium': 'nl/nl_NL/alex/medium/nl_NL-alex-medium.onnx',
-  };
+  // the voices in the menu; any that vits-web doesn't list yet are loaded from rhasspy/piper-voices on Hugging Face
+  // (vits-web joins its own base address and this path, so the path climbs out of its folder to rhasspy's)
+  const MENU_VOICES = ['ar_JO-kareem-medium', 'pt_BR-faber-medium', 'pt_BR-cadu-medium', 'zh_CN-huayan-medium', 'zh_CN-chaowen-medium', 'da_DK-talesyntese-medium', 'nl_NL-pim-medium', 'nl_BE-nathalie-medium', 'nl_NL-ronnie-medium', 'nl_BE-rdh-medium', 'pt_PT-tugão-medium', 'es_ES-davefx-medium', 'fr_FR-siwis-medium', 'fr_FR-tom-medium', 'de_DE-kerstin-medium', 'de_DE-thorsten-medium', 'it_IT-paola-medium', 'it_IT-riccardo-x_low', 'es_AR-daniela-high', 'es_MX-ald-medium', 'no_NO-talesyntese-medium', 'pl_PL-gosia-medium', 'pl_PL-darkman-medium', 'sv_SE-lisa-medium', 'sv_SE-nst-medium', 'en_GB-alba-medium', 'en_GB-alan-medium', 'en_US-hfc_female-medium', 'en_US-hfc_male-medium'];
+  const voicePath = (k) => { const [code, name, q] = k.split('-'); return code.split('_')[0] + '/' + code + '/' + name + '/' + q + '/' + k + '.onnx'; };
+  const EXTRA_VOICES = { 'nl_NL-alex-medium': voicePath('nl_NL-alex-medium') };
+  for (const k of MENU_VOICES) EXTRA_VOICES[k] = voicePath(k);
   function addVoices(lib) {
     try { for (const [k, v] of Object.entries(EXTRA_VOICES)) if (lib.PATH_MAP && !lib.PATH_MAP[k]) lib.PATH_MAP[k] = '../../../../rhasspy/piper-voices/resolve/main/' + v; } catch (e) { /* list is read-only: these voices stay unavailable */ }
   }
@@ -1768,7 +1824,8 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
     sel.value = 'nl_NL-pim-medium'; sel.disabled = true; tmsg('Loading the list of voices…');
     try {
       const lib = await loadTts(), v = await lib.voices();
-      const extra = Object.keys(EXTRA_VOICES).map((key) => ({ key, name: key.split('-')[1], quality: 'medium', language: { name_english: 'Dutch', country_english: 'Netherlands' } }));
+      const LANG = { ar: 'Arabic', pt: 'Portuguese', zh: 'Chinese', da: 'Danish', nl: 'Dutch', es: 'Spanish', fr: 'French', de: 'German', it: 'Italian', no: 'Norwegian', pl: 'Polish', sv: 'Swedish', en: 'English' };
+      const extra = Object.keys(EXTRA_VOICES).map((key) => { const [code, name, q] = key.split('-'); return { key, name, quality: q, language: { name_english: LANG[code.split('_')[0]] || code, country_english: code.split('_')[1] } }; });
       const list = [...extra, ...(Array.isArray(v) ? v : Object.entries(v).map(([key, x]) => ({ key, ...x }))).filter((x) => x && x.key && !/^nl_NL-mls/.test(x.key) && !EXTRA_VOICES[x.key])]; // the nl_NL mls voices are known to sound garbled
       const lang = (x) => (x.language && (x.language.name_english + (x.language.country_english ? ' (' + x.language.country_english + ')' : ''))) || x.key.split('-')[0];
       list.sort((a, b) => lang(a).localeCompare(lang(b)) || a.key.localeCompare(b.key));
