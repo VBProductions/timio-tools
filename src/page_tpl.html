@@ -252,6 +252,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
         <label>Style
           <select id="lab-style"><option value="candy" selected>Candy (coloured circles)</option><option value="pastel">Pastel (coloured sections)</option><option value="bold">Bold (bright sections)</option><option value="rainbow">Rainbow (coloured rings)</option><option value="night">Night sky (stars, dark blue)</option><option value="ocean">Ocean (blue water and waves)</option><option value="kraft">Kraft paper (brown, stitched)</option><option value="minimal">Minimal (thin lines, black icons)</option><option value="colour">Colouring page (black and white)</option></select>
         </label>
+        <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input id="lab-brand" type="checkbox" checked style="width:22px;height:22px;margin:0;accent-color:var(--teal)"> Timio Tools logo in the bottom-right corner</label>
         <div style="display:grid;gap:4px">
           <strong style="font-size:14px">Background picture</strong>
           <div class="side" style="justify-content:flex-start">
@@ -337,7 +338,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
   <ol>
     <li>Open the <strong>Label</strong> tab. Enter a title and pick a style. For each location, click <em>Change icon</em> and search the 2,000+ icons (in English, e.g. dog, boat, star), or use your own picture. You can also upload a background picture.</li>
     <li>Click <strong>Save label (PDF)</strong> and print at <strong>100% / actual size</strong>, not "fit to page". Check that the line at the bottom measures exactly 5 cm.</li>
-    <li>Cut along the dashed line and stick the label on the disc, with location 12 at the top. Sticker paper works best.</li>
+    <li>Cut along the dashed line and stick the label on the disc, with location 12 at the top. Sticker paper works best. A small Timio Tools logo sits in the bottom-right corner, where Timio puts its own logo; untick it under Style if you don't want it.</li>
   </ol>
 
   <h2>Good to know</h2>
@@ -1038,7 +1039,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     img.src = URL.createObjectURL(f);
   });
   $('bg-clear').addEventListener('click', () => { bgImg = null; $('bg-clear').hidden = true; drawPreview(); });
-  const labCfg = (style) => ({ style: style || $('lab-style').value, title: $('lab-title').value, subtitle: $('lab-sub').value, slots, bg: bgImg });
+  const labCfg = (style) => ({ style: style || $('lab-style').value, title: $('lab-title').value, subtitle: $('lab-sub').value, slots, bg: bgImg, brand: $('lab-brand').checked });
   function drawPreview() {
     const cv = $('preview'), ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, cv.width, cv.height);
@@ -1046,6 +1047,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   }
   for (const id of ['lab-title', 'lab-sub', 'lab-style']) $(id).addEventListener('input', drawPreview);
   $('lab-style').addEventListener('change', drawPreview);
+  $('lab-brand').addEventListener('change', drawPreview);
   $('lab-save').addEventListener('click', async () => {
     $('msg-lab').textContent = 'Making PDF…';
     const title = $('lab-title').value.trim() || 'label';

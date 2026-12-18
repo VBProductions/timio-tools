@@ -34,6 +34,39 @@
     ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h); ctx.restore();
   }
 
+  // ---- small Timio Tools logo in the bottom-right corner, where Timio puts its own logo ----
+  const BRAND_DARK = { night: 1, ocean: 1, bold: 1 };
+  function brandMark(ctx, cfg, C, mm) {
+    if (cfg.brand === false) return;
+    const st = cfg.style || 'candy', dark = BRAND_DARK[st] || !!cfg.bg;
+    const ink = dark ? '#FFFFFF' : (st === 'kraft' ? '#4A3220' : '#22262B'), acc = dark ? '#FFE3A3' : (st === 'colour' || st === 'minimal' || st === 'blank' ? ink : '#1F8F8B');
+    const mono = st === 'colour' || st === 'minimal' || st === 'blank';
+    const r = 56.3 * mm, a = 3 * Math.PI / 4, m = 6.4 * mm, fs = 3.1 * mm;
+    ctx.save();
+    ctx.translate(C + r * Math.sin(a), C - r * Math.cos(a)); ctx.rotate(-Math.PI / 4);
+    ctx.font = '600 ' + fs + 'px Fredoka, Inter, system-ui, sans-serif';
+    const w1 = ctx.measureText('Timio ').width, w2 = ctx.measureText('Tools').width, gap = 1.1 * mm, W = m + gap + w1 + w2;
+    let x = -W / 2;
+    if (dark) { ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 0.6 * mm; }
+    // the mark: disc shape, 12 dots, teal centre
+    const k = m / 124;
+    ctx.save(); ctx.translate(x + m / 2, 0);
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) { const t = i * Math.PI / 60, rr = 57 * k * prof(t), px = rr * Math.sin(t), py = -rr * Math.cos(t); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.closePath(); ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.shadowColor = 'transparent';
+    ctx.lineWidth = 3 * k; ctx.strokeStyle = mono ? ink : '#1F8F8B'; ctx.stroke();
+    for (let n = 1; n <= 12; n++) { const [px, py] = pos(0, 44.45 * k, n); ctx.beginPath(); ctx.arc(px, py, 8.6 * k, 0, 2 * Math.PI); ctx.fillStyle = mono ? ink : PAL[n - 1]; ctx.fill(); }
+    ctx.beginPath(); ctx.arc(0, 0, 25 * k, 0, 2 * Math.PI); ctx.fillStyle = mono ? ink : '#1F8F8B'; ctx.fill();
+    ctx.beginPath(); ctx.arc(17 * k, 17 * k, 11.5 * k, 0, 2 * Math.PI); ctx.fillStyle = mono ? ink : '#F26B5B'; ctx.fill(); ctx.lineWidth = 2.5 * k; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+    ctx.restore();
+    if (dark) { ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 0.6 * mm; }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    x += m + gap;
+    ctx.fillStyle = ink; ctx.fillText('Timio ', x, 0.15 * mm);
+    ctx.fillStyle = acc; ctx.fillText('Tools', x + w1, 0.15 * mm);
+    ctx.restore();
+  }
+
   // cfg: { style: 'candy'|'pastel'|'colour'|'blank', title, subtitle, slots: [{icon, img}] x12 (index 0 = location 1), font }
   // draws the label into a square of side 114 mm * mm, starting at (ox, oy)
   function drawClassic(ctx, cfg, mm, ox = 0, oy = 0) {
@@ -96,6 +129,7 @@
       if (s.img) { picture(ctx, s.img, x, y, dot - (st === 'candy' ? 0.7 * mm : 0.25 * mm)); }
       else if (d) icon(ctx, d, x, y, isz, st === 'candy' ? '#FFFFFF' : '#2B2B33', st === 'candy' ? 2.1 : 1.8);
     }
+    brandMark(ctx, cfg, C, mm);
     // cut line
     ctx.save(); outline(ctx, C, mm); ctx.setLineDash([1.1 * mm, 0.8 * mm]); ctx.lineWidth = 0.25 * mm; ctx.strokeStyle = '#2B2B33'; ctx.stroke(); ctx.restore();
     ctx.restore();
@@ -210,6 +244,7 @@
       if (s.img) picture(ctx, s.img, x, y, dot - (th.dotLine ? ((th.dotW || 0.45) / 2 + 0.1) * mm : 0.7 * mm));
       else if (d) icon(ctx, d, x, y, isz, th.ico(n), th.icoW);
     }
+    brandMark(ctx, cfg, C, mm);
     ctx.save(); outline(ctx, C, mm); ctx.setLineDash([1.1 * mm, 0.8 * mm]); ctx.lineWidth = 0.25 * mm; ctx.strokeStyle = '#2B2B33'; ctx.stroke(); ctx.restore();
     ctx.restore();
   }
