@@ -134,9 +134,8 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
     <textarea id="tts-text" rows="3" placeholder="Where is the cow?&#10;Where is the duck?" style="flex:1 1 100%;font:16px Inter,system-ui,sans-serif;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);resize:vertical"></textarea>
     <div class="side">
       <label style="display:flex;gap:6px;align-items:center;font-size:14px">Voice <select id="tts-voice">
-        <option value="nl_NL-mls-medium" selected>Dutch (Netherlands)</option>
-        <option value="nl_BE-nathalie-medium">Dutch (Belgium), Nathalie</option>
-        <option value="nl_BE-rdh-medium">Dutch (Belgium), RDH</option>
+        <option value="nl_BE-nathalie-medium" selected>Dutch, Nathalie</option>
+        <option value="nl_BE-rdh-medium">Dutch, RDH</option>
         <option value="en_US-hfc_female-medium">English (US), female</option>
         <option value="more">More voices…</option>
       </select></label>
@@ -1745,15 +1744,15 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
   $('tts-voice').addEventListener('change', async () => {
     const sel = $('tts-voice');
     if (sel.value !== 'more') return;
-    sel.value = 'nl_NL-mls-medium'; sel.disabled = true; tmsg('Loading the list of voices…');
+    sel.value = 'nl_BE-nathalie-medium'; sel.disabled = true; tmsg('Loading the list of voices…');
     try {
       const lib = await loadTts(), v = await lib.voices();
-      const list = (Array.isArray(v) ? v : Object.entries(v).map(([key, x]) => ({ key, ...x }))).filter((x) => x && x.key);
+      const list = (Array.isArray(v) ? v : Object.entries(v).map(([key, x]) => ({ key, ...x }))).filter((x) => x && x.key && !/^nl_NL-/.test(x.key)); // the nl_NL voices are known to sound wrong (garbled); the nl_BE ones are good
       const lang = (x) => (x.language && (x.language.name_english + (x.language.country_english ? ' (' + x.language.country_english + ')' : ''))) || x.key.split('-')[0];
       list.sort((a, b) => lang(a).localeCompare(lang(b)) || a.key.localeCompare(b.key));
       sel.textContent = '';
       for (const x of list) { const o = el('option', null, lang(x) + ', ' + (x.name || x.key.split('-')[1]) + (x.quality ? ' (' + x.quality.replace('_', ' ') + ')' : '')); o.value = x.key; sel.append(o); }
-      sel.value = list.some((x) => x.key === 'nl_NL-mls-medium') ? 'nl_NL-mls-medium' : list[0].key;
+      sel.value = list.some((x) => x.key === 'nl_BE-nathalie-medium') ? 'nl_BE-nathalie-medium' : list[0].key;
       tmsg(list.length + ' voices. "medium" sounds best; "low" downloads faster.');
     } catch (e) { ttsFail(e); }
     sel.disabled = false;
