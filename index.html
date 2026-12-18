@@ -29,8 +29,9 @@ header p{margin:8px 0 0;max-width:62ch;color:#e9fbfa}
 .dots{display:flex;gap:8px;flex:none}
 .dots span{width:22px;height:22px;border-radius:50%;display:block}
 .tabs{max-width:980px;margin:22px auto 0;display:flex;gap:6px;flex-wrap:wrap}
-.tabs button{background:transparent;color:#fff;border-radius:14px 14px 0 0;padding:0 20px;min-height:48px}
-.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tabs button{background:transparent;color:#fff;border-radius:14px 14px 0 0;padding:0 20px;min-height:48px;border:2px solid rgba(255,255,255,.6);border-bottom:0}
+.tabs button:hover{background:rgba(255,255,255,.12);border-color:#fff}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);border-color:var(--bg)}
 </style>
 <header>
   <div class="in">
