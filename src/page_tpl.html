@@ -329,8 +329,8 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
       </div>
       <div class="card">
         <strong>Sounds</strong>
-        <span style="color:var(--mut);font-size:14px;margin-top:-8px">Sound 1 is at one o'clock, 12 at the top, like a clock. Choose from 2,000+ icons or use your own picture. Songs you added on the Songs → Timio tab are shown with their sound number. The button below gives each one an icon that matches its title, where one is found.</span>
-        <button id="lab-auto" class="ghost" type="button" style="justify-self:start">Auto-pick the icons based on the title</button>
+        <span style="color:var(--mut);font-size:14px;margin-top:-8px">Sound 1 is at one o'clock, 12 at the top, like a clock. Choose from 2,000+ icons or use your own picture. Songs you added on the Songs → Timio tab are shown with their sound number. The button below gives each one an icon that matches its title, or a best guess.</span>
+        <button id="lab-auto" class="ghost" type="button" style="justify-self:start;color:var(--teal);font-size:14px;padding:0 12px">Auto-pick the icons based on the title</button>
         <div class="slots" id="slots"></div>
       </div>
     </div>
@@ -402,7 +402,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
 
   <h2>5. Make a label</h2>
   <ol>
-    <li>Open the <strong>Label</strong> tab. Enter a title and pick a style. Under the title, pick the icon above the title; click <em>Auto-pick the icons based on the title</em> to give each sound an icon that fits its song title, or click <em>Change icon</em> per sound and search the 2,000+ icons (in English, e.g. dog, boat, star), or use your own picture. You can also upload a background picture.</li>
+    <li>Open the <strong>Label</strong> tab. Enter a title and pick a style. Under the title, pick the icon above the title; click <em>Auto-pick the icons based on the title</em> to give each sound an icon that fits its song title (or a best guess), or click <em>Change icon</em> per sound and search the 2,000+ icons (in English, e.g. dog, boat, star), or use your own picture. You can also upload a background picture.</li>
     <li>Click <strong>Save label (PDF)</strong> and print at <strong>100% / actual size</strong>, not "fit to page". Check that the line at the bottom measures exactly 5 cm.</li>
     <li>Cut along the dashed line and stick the label on the disc, with sound 12 at the top. Sticker paper works best. A small "Timio Tools" text sits in the bottom-right corner, where Timio puts its own logo; untick it under Style if you don't want it.</li>
   </ol>
@@ -1078,6 +1078,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     hand: 'hand', handen: 'hand', klap: 'hand', voet: 'footprints', voeten: 'footprints', oog: 'eye', ogen: 'eye', oor: 'ear', armen: 'hand-heart', veilig: 'shield-check', anders: 'shapes',
     rikketikketak: 'clock', tik: 'clock', goliath: 'sword', david: 'sword', reus: 'sword', ridder: 'sword', paddenstoel: 'tree-deciduous', aap: 'banana', aapje: 'banana', wielen: 'bus', leven: 'cake', hoera: 'party-popper',
     farm: 'tractor', boat: 'sailboat', wheels: 'bus', sleep: 'moon', night: 'moon', rain: 'cloud-rain', birthday: 'cake', christmas: 'tree-pine', spider: 'bug', bells: 'bell',
+    hoofd: 'face-grinning', knie: 'footprints', teen: 'footprints', tenen: 'footprints', dag: 'sun', morgen: 'sun', ochtend: 'sun', goedemorgen: 'sun', welterusten: 'moon', zakdoek: 'hand', giraf: 'tree-palm', liedje: 'eighth-notes', liedjes: 'eighth-notes',
     maken: 'hammer', gemaakt: 'hammer', dansen: 'eighth-notes', spelen: 'puzzle', bal: 'volleyball', school: 'school', vriend: 'users', vrienden: 'users', mama: 'heart', papa: 'heart', oma: 'heart', opa: 'heart',
   };
   const STOP = new Set('de het een en in op van voor met is zijn ik jij je je hij zij wij we ons onze mijn jouw er dat die dit wat wie hoe waar maar of nog al als aan uit naar bij ook zo te om tot nu dan zal kan wil the a an and of in on to for is my your our you me we it'.split(' '));
@@ -1093,8 +1094,21 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     const cands = [];
     for (const w of words) for (const s of stems(w)) if (NL_ICON[s]) cands.push(NL_ICON[s]);
     for (const w of words) for (const s of stems(w)) if (LABEL_ICONS[s]) cands.push(s);
+    let hit = cands.find((c) => !avoid.has(c)) || cands[0];
+    if (hit) return { icon: hit, guess: false };
+    // a known Dutch word hidden inside a longer one (compounds like "kinderliedje", "zonneschijn")
+    const keys = Object.keys(NL_ICON).filter((k) => k.length >= 3).sort((a, b) => b.length - a.length);
+    for (const w of words) for (const k of keys) if (w !== k && w.includes(k) && !avoid.has(NL_ICON[k])) return { icon: NL_ICON[k], guess: true };
+    // English keywords of the icons
     for (const w of words) if (w.length >= 4) for (const s of stems(w)) for (const k of (TAGS[s] || []).slice(0, 3)) cands.push(k);
-    return cands.find((c) => !avoid.has(c)) || cands[0] || null;
+    hit = cands.find((c) => !avoid.has(c)) || cands[0];
+    if (hit) return { icon: hit, guess: true };
+    // best guess 2: an English keyword that starts the same way
+    for (const w of words) if (w.length >= 4) for (const tag of Object.keys(TAGS)) if (tag.length >= 4 && (tag.startsWith(w) || w.startsWith(tag))) { const k = TAGS[tag].find((x) => !avoid.has(x)); if (k) return { icon: k, guess: true }; }
+    // best guess 3: a cheerful icon that isn't on the disc yet
+    const SPARE = ['eighth-notes', 'star', 'heart', 'sun', 'flower', 'balloon', 'rainbow', 'cloud', 'sparkles', 'smile', 'gift', 'bird', 'fish', 'tree-deciduous', 'sailboat', 'car', 'house', 'moon', 'cake', 'rocket'];
+    const spare = SPARE.find((k) => LABEL_ICONS[k] && !avoid.has(k));
+    return spare ? { icon: spare, guess: true } : null;
   }
   function autoIcons() {
     const used = new Set(slots.filter((s) => s.manual).map((s) => s.icon));
@@ -1102,7 +1116,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
       if (s.manual) return;
       const song = songs.find((x) => x.key === 'S' + pad(i + 1));
       const pick = song ? iconForTitle(song.title || fileTitle(song.name) || '', used) : null;
-      if (pick) { s.icon = pick; s.auto = true; used.add(pick); }
+      if (pick) { s.icon = pick.icon; s.auto = pick.guess ? 'guess' : true; used.add(pick.icon); }
       else if (s.auto) { s.icon = DEF[i]; s.auto = false; }
     });
   }
@@ -1121,7 +1135,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
       if (i < 0) { const lbl = s.img ? 'own picture' : nice(s.icon); txt.append(el('b', null, lbl.charAt(0).toUpperCase() + lbl.slice(1))); cur.append(sv, txt); row.append(cur); }
       else txt.append(el('b', null, name));
       if (st) { const sn = el('span', 'song', '\u266a ' + st); sn.title = song.name; txt.append(el('br'), sn); }
-      if (i >= 0) { txt.append(el('br'), el('span', null, s.img ? 'own picture' : nice(s.icon) + (s.auto ? ' \u00b7 from the title' : ''))); cur.append(sv, txt); row.append(cur); }
+      if (i >= 0) { txt.append(el('br'), el('span', null, s.img ? 'own picture' : nice(s.icon) + (s.auto === 'guess' ? ' \u00b7 best guess' : s.auto ? ' \u00b7 from the title' : ''))); cur.append(sv, txt); row.append(cur); }
       if (s.img) {
         const rm = el('button', 'pic', 'Remove picture'); rm.type = 'button';
         rm.addEventListener('click', () => { s.img = null; buildSlots(); drawPreview(); });
