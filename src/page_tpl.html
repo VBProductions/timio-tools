@@ -256,7 +256,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
     </div>
     <details id="lang-names-box" open>
       <summary>Language names</summary>
-      <p style="color:var(--mut);font-size:14px;margin:8px 0">Which language is in which folder depends on the languages chosen for your card (see the Manual, step 1). Change a name here if yours differ; the page remembers it in this browser.</p>
+      <p style="color:var(--mut);font-size:14px;margin:8px 0">Which language is in which folder depends on the languages chosen for your card (see the Manual, step 1). Choose the right language for each folder if yours differ; the list is the languages on Timio's download page. The page remembers your choice in this browser.</p>
       <div class="grid" id="lang-names"></div>
     </details>
     <div class="rec" id="zip-edit" hidden>
@@ -559,16 +559,20 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   }
   const baseName = (path) => path.split('/').pop();
   // ---- language folder names (defaults: the card these tools were made with; editable, kept in this browser)
-  const LANG_DEFAULT = { '01': 'Arabic', '02': 'Chinese', '03': 'Dutch', '04': 'French', '05': 'German', '06': 'Italian', '07': 'Swedish', '08': 'English' };
+  // the languages offered on Timio's download page (mytimio.com/download)
+  const TIMIO_LANGS = ['MSA Arabic', 'Brazilian Portuguese', 'Chinese (Mandarin)', 'Danish', 'Dutch', 'European Portuguese', 'European Spanish', 'French', 'German', 'Italian', 'Latam Spanish', 'Norwegian', 'Polish', 'Swedish', 'UK English', 'US English'];
+  const LANG_DEFAULT = { '01': 'MSA Arabic', '02': 'Chinese (Mandarin)', '03': 'Dutch', '04': 'French', '05': 'German', '06': 'Italian', '07': 'Swedish', '08': 'UK English' };
   let langNames = { ...LANG_DEFAULT };
-  try { Object.assign(langNames, JSON.parse(localStorage.getItem('timio-lang-names') || '{}')); } catch (e) { /* storage not available */ }
+  try { const s = JSON.parse(localStorage.getItem('timio-lang-names') || '{}'); for (const k in s) if (TIMIO_LANGS.includes(s[k]) || s[k] === '') langNames[k] = s[k]; } catch (e) { /* storage not available */ }
   const langName = (xx) => (langNames[xx] || '').trim();
   function langUI() {
     const box = $('lang-names'); box.textContent = '';
     for (const xx of Object.keys(LANG_DEFAULT)) {
-      const lab = el('label', null, 'L' + xx), inp = el('input'); inp.type = 'text'; inp.value = langNames[xx] || ''; inp.maxLength = 30;
-      inp.style.cssText = 'font:16px Inter,system-ui,sans-serif;min-height:40px;padding:0 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)';
-      inp.addEventListener('input', () => {
+      const lab = el('label', null, 'L' + xx), inp = el('select');
+      const none = el('option', null, '(not used / unknown)'); none.value = ''; inp.append(none);
+      for (const n of TIMIO_LANGS) { const o = el('option', null, n); o.value = n; inp.append(o); }
+      inp.value = langNames[xx] || '';
+      inp.addEventListener('change', () => {
         langNames[xx] = inp.value; try { localStorage.setItem('timio-lang-names', JSON.stringify(langNames)); } catch (e) { /* */ }
         langSelect(); renderDec();
       });
