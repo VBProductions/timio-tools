@@ -254,6 +254,11 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
         <button id="save-dec" class="go" type="button" disabled>Save all (.zip of WAVs)</button>
       </div>
     </div>
+    <details id="lang-names-box">
+      <summary>Language names</summary>
+      <p style="color:var(--mut);font-size:14px;margin:8px 0">Which language is in which folder depends on the languages chosen for your card (see the Manual, step 1). Change a name here if yours differ; the page remembers it in this browser.</p>
+      <div class="grid" id="lang-names"></div>
+    </details>
     <div class="rec" id="zip-edit" hidden>
       <div><strong>Make an edited copy</strong><br><span>Replace or remove files in the list, or add the songs you converted on the Songs → Timio tab. Then save a new zip to copy onto the SD card. Your original zip isn't changed.</span></div>
       <div class="side">
@@ -518,8 +523,8 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     const D = $(id);
     for (const ev of ['dragenter', 'dragover']) D.addEventListener(ev, (e) => { e.preventDefault(); D.classList.add('over'); });
     for (const ev of ['dragleave', 'drop']) D.addEventListener(ev, (e) => { e.preventDefault(); D.classList.remove('over'); });
-    D.addEventListener('drop', (e) => cb(e.dataTransfer.files));
-    $(input).addEventListener('change', (e) => { cb(e.target.files); e.target.value = ''; });
+    D.addEventListener('drop', (e) => cb([...e.dataTransfer.files]));
+    $(input).addEventListener('change', (e) => { const fs = [...e.target.files]; e.target.value = ''; cb(fs); }); // copy first: clearing the input empties its live file list
   }
   addEventListener('dragover', (e) => e.preventDefault()); addEventListener('drop', (e) => e.preventDefault());
 
@@ -552,6 +557,24 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     };
   }
   const baseName = (path) => path.split('/').pop();
+  // ---- language folder names (defaults: the card these tools were made with; editable, kept in this browser)
+  const LANG_DEFAULT = { '01': 'Arabic', '02': 'Chinese', '03': 'Dutch', '04': 'French', '05': 'German', '06': 'Italian', '07': 'Swedish', '08': 'English' };
+  let langNames = { ...LANG_DEFAULT };
+  try { Object.assign(langNames, JSON.parse(localStorage.getItem('timio-lang-names') || '{}')); } catch (e) { /* storage not available */ }
+  const langName = (xx) => (langNames[xx] || '').trim();
+  function langUI() {
+    const box = $('lang-names'); box.textContent = '';
+    for (const xx of Object.keys(LANG_DEFAULT)) {
+      const lab = el('label', null, 'L' + xx), inp = el('input'); inp.type = 'text'; inp.value = langNames[xx] || ''; inp.maxLength = 30;
+      inp.style.cssText = 'font:16px Inter,system-ui,sans-serif;min-height:40px;padding:0 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)';
+      inp.addEventListener('input', () => {
+        langNames[xx] = inp.value; try { localStorage.setItem('timio-lang-names', JSON.stringify(langNames)); } catch (e) { /* */ }
+        langSelect(); renderDec();
+      });
+      lab.append(inp); box.append(lab);
+    }
+  }
+  function langSelect() { for (const o of $('lang').options) o.textContent = 'L' + o.value + (langName(o.value) ? ' \u2013 ' + langName(o.value) : ''); }
 
   // ---- song title from the file's tags (ID3v2/ID3v1 in MP3); falls back to the file name
   async function readTitle(file) {
@@ -843,13 +866,13 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     $('c-dec').textContent = items.length ? '(' + items.length + ')' : '';
     const groups = [...new Set(items.map(groupOf))].sort();
     const fl = $('dec-filter'), cur = fl.value;
-    const nChanged = items.filter(changed).length, sig = groups.join('|') + '#' + (nChanged > 0);
+    const nChanged = items.filter(changed).length, sig = groups.join('|') + '#' + (nChanged > 0) + JSON.stringify(langNames);
     $('dec-filter-l').style.display = groups.length > 1 || nChanged ? 'flex' : 'none';
     if (fl.dataset.g !== sig) {
       fl.dataset.g = sig;
       fl.textContent = ''; const all = el('option', null, 'All files'); all.value = '*'; fl.append(all);
       if (nChanged) { const o = el('option', null, 'Changed files'); o.value = '~changed'; fl.append(o); }
-      for (const g of groups) { const o = el('option', null, g.replace(/disc 00$/, 'system sounds')); o.value = g; fl.append(o); }
+      for (const g of groups) { const o = el('option', null, g.replace(/disc 00$/, 'system sounds').replace(/^L(\d\d)/, (m, xx) => m + (langName(xx) ? ' ' + langName(xx) : '') + ' \u00b7')); o.value = g; fl.append(o); }
       fl.value = [...fl.options].some((o) => o.value === cur) ? cur : '*';
     }
     $('zip-edit').hidden = !items.length;
@@ -866,7 +889,9 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     for (const it of shown.slice(0, decShow)) {
       const li = el('li', 'row' + (it.state === 'removed' ? ' gone' : '')), a = el('div');
       const md = /^L(\d\d)(\d\d)([SQ])(\d\d)\.a18$/i.exec(baseName(it.name));
-      const what = !md ? '' : md[2] === '00' ? 'System sound · ' : 'Disc ' + +md[2] + ' · ' + (md[3].toUpperCase() === 'Q' ? 'quiz question ' + +md[4] : md[4] === '00' ? 'disc title' : 'sound ' + +md[4]) + ' · ';
+      const ml = /^L(\d\d)00L(\d\d)\.a18$/i.exec(baseName(it.name)), ln = md ? langName(md[1]) : '';
+      const what = ml ? 'Says the name of language ' + ml[2] + (langName(ml[2]) ? ' (' + langName(ml[2]) + ')' : '') + ' · '
+        : !md ? '' : (ln ? ln + ' · ' : '') + (md[2] === '00' ? 'System sound · ' : 'Disc ' + +md[2] + ' · ' + (md[3].toUpperCase() === 'Q' ? 'quiz question ' + +md[4] : md[4] === '00' ? 'disc title' : 'sound ' + +md[4]) + ' · ');
       a.append(el('div', 'n', it.name), el('div', 'm', (it.from ? 'From \u201c' + it.from + '\u201d · ' : '') + (it.err ? 'Could not be decoded' : what + fmt(it.sec) + ' · ' + it.bitrate / 1000 + ' kbps')));
       li.append(a);
       const side = el('div', 'side');
@@ -1137,6 +1162,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawPreview);
   drawPreview();
 
+  langUI(); langSelect();
   renderMake(); renderDec();
 }
 </script>
