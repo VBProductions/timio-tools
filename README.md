@@ -11,14 +11,14 @@ Once GitHub Pages is on, the page is also at `https://<your-name>.github.io/timi
 |---|---|
 | **Songs → Timio** | Turns MP3/WAV/M4A files into Timio `.a18` files with the right names (`L03/L0324S01.a18`), saved as one zip: 12 songs, the disc title (`S00`) and quiz questions (`Q01`–`Q12`). You can record the title and questions with your microphone, or type them and have a computer voice read them (text to speech). Trims silence at the start, evens out loudness and prevents crackle. |
 | **Timio → WAV** | Plays back or saves `.a18` files from the SD card as WAV. Also takes a zip of the SD card or a language folder, with a filter per disc. Replace or remove files in that zip, add your converted songs, and save an edited copy. |
-| **Label** | Designs a printable label in the Timio disc shape: an icon or your own picture per location, an optional background picture, A4 PDF at true size. |
+| **Label** | Designs a printable label in the Timio disc shape: an icon or your own picture per sound, an optional background picture, A4 PDF at true size. |
 | **Manual** | Step-by-step instructions. |
 
 ## Quick start
 
 1. Take the SD card out of the Timio and make a backup copy of it. The original audio can also be downloaded again from Timio at [mytimio.com/download](https://mytimio.com/download/) (up to 8 languages).
 2. Open the page, go to **Songs → Timio**, pick a language folder (for example `L03` Dutch) and a disc number that is not in use.
-3. Add your songs and choose a disc location (1–12) for each, then **Convert** and **Save zip**.
+3. Add your songs and choose a disc sound (1–12) for each, then **Convert** and **Save zip**.
 4. Unzip onto the SD card, inside the language folder.
 5. Your songs play when the Timio reads a disc with that number: a spare disc of that number with your own label on it.
 
