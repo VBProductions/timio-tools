@@ -270,7 +270,6 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
     <div class="card sticky">
       <canvas id="preview" width="880" height="880" role="img" aria-label="Preview of the disc label"></canvas>
       <div class="side" style="justify-content:center">
-        <button id="lab-blank" class="ghost" type="button">Blank template (PDF)</button>
         <button id="lab-save" class="go" type="button">Save label (PDF)</button>
       </div>
       <p class="msg" id="msg-lab" style="text-align:center"></p>
@@ -338,7 +337,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
   <ol>
     <li>Open the <strong>Label</strong> tab. Enter a title and pick a style. For each location, click <em>Change icon</em> and search the 2,000+ icons (in English, e.g. dog, boat, star), or use your own picture. You can also upload a background picture.</li>
     <li>Click <strong>Save label (PDF)</strong> and print at <strong>100% / actual size</strong>, not "fit to page". Check that the line at the bottom measures exactly 5 cm.</li>
-    <li>Cut along the dashed line and stick the label on the disc, with location 12 at the top. Sticker paper works best. <strong>Blank template (PDF)</strong> gives an empty one to draw on.</li>
+    <li>Cut along the dashed line and stick the label on the disc, with location 12 at the top. Sticker paper works best.</li>
   </ol>
 
   <h2>Good to know</h2>
@@ -2035,11 +2034,6 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
     const title = $('lab-title').value.trim() || 'label';
     const pdf = await TimioLabel.labelPdf(labCfg(), 'Timio label - ' + title);
     saveFile(pdf, 'Timio label ' + title.replace(/[^\w\s-]/g, '').trim() + '.pdf', $('msg-lab'), 'Label saved.');
-  });
-  $('lab-blank').addEventListener('click', async () => {
-    $('msg-lab').textContent = 'Making PDF…';
-    const pdf = await TimioLabel.labelPdf({ style: 'blank', slots: [] }, 'Timio label - blank template');
-    saveFile(pdf, 'Timio label blank template.pdf', $('msg-lab'), 'Template saved.');
   });
   buildSlots();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawPreview);
