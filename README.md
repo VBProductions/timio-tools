@@ -45,6 +45,10 @@ python3 tools/build_page.py                       # src/* → index.html
 python3 tools/build_icons.py path/to/lucide/icons # refresh the icon set (optional)
 ```
 
+## Version
+
+Version 1.0, see [CHANGELOG.md](CHANGELOG.md).
+
 ## Credits and licence
 
 - A1800 codec: JavaScript port of [John-K/a1800_codec](https://github.com/John-K/a1800_codec) (Apache-2.0). It gives byte-for-byte the same output as the original.
