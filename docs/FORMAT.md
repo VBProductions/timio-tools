@@ -17,7 +17,7 @@ File names are `LxxDDSnn.a18`:
 |---|---|
 | `Lxx` | language folder |
 | `DD` | disc number (`00` = system sounds) |
-| `S00` | seems to be the disc title |
+| `S00` | is the disc title |
 | `S01`–`S12` | the 12 locations on the disc, clockwise; 1 is at one o'clock, 12 at the top |
 | `Q01`–`Q12` | quiz questions, on many discs: short spoken questions (about 2 s), probably one per location |
 
