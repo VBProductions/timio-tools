@@ -16,7 +16,7 @@ Once GitHub Pages is on, the page is also at `https://<your-name>.github.io/timi
 
 ## Quick start
 
-1. Take the SD card out of the Timio and make a backup copy of it.
+1. Take the SD card out of the Timio and make a backup copy of it. The original audio can also be downloaded again from Timio at [mytimio.com/download](https://mytimio.com/download/) (up to 8 languages).
 2. Open the page, go to **Songs → Timio**, pick a language folder (for example `L03` Dutch) and a disc number that is not in use.
 3. Add your songs and choose a disc location (1–12) for each, then **Convert** and **Save zip**.
 4. Unzip onto the SD card, inside the language folder.

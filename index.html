@@ -28,6 +28,7 @@ header h1{font-size:clamp(32px,5vw,48px)}
 header p{margin:8px 0 0;max-width:62ch;color:#e9fbfa}
 .dots{display:flex;gap:8px;flex:none}
 .dots span{width:22px;height:22px;border-radius:50%;display:block}
+main a{color:var(--teal);font-weight:600}
 .tabs{max-width:980px;margin:22px auto 0;display:flex;gap:6px;flex-wrap:wrap}
 .tabs button{background:transparent;color:#fff;border-radius:14px 14px 0 0;padding:0 20px;min-height:48px;border:2px solid rgba(255,255,255,.6);border-bottom:0}
 .tabs button:hover{background:rgba(255,255,255,.12);border-color:#fff}
@@ -283,9 +284,10 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
   <p>A Timio disc doesn't hold any sound. All audio is on the SD card inside the player, and the disc only tells the player which set of files to play. To put your own songs on a disc, you replace that disc's audio files on the SD card. The original disc then plays your songs.</p>
   <div class="note"><strong>Always work on a copy.</strong> Copy the whole SD card to your computer first, and keep that backup safe. Then you can always put the original sounds back.</div>
 
+  <p class="msg" style="margin:0 0 6px">Official Timio audio files and languages: <a href="https://mytimio.com/download/" target="_blank" rel="noopener">mytimio.com/download</a></p>
   <h2>1. Find your language folder</h2>
   <ol>
-    <li>Take the SD card out of the player (it's in the battery compartment) and open it on your computer.</li>
+    <li>Take the SD card out of the player (it's in the battery compartment) and open it on your computer. On the rechargeable TM04 model there is no card: connect the player to your computer with a USB-C cable instead.</li>
     <li>The card has folders <code>L00</code> to <code>L08</code>. <code>L00</code> holds shared sounds, and <code>L01</code>–<code>L08</code> are the languages.</li>
     <li>The language numbers depend on the languages chosen when your card was made, so check your own card: on the <strong>Timio → WAV</strong> tab, open <code>L00/L0000L01.a18</code> to <code>L0000L08.a18</code>. Each one says the name of a language. File <code>L0000L03</code> saying "Dutch" means folder <code>L03</code> is Dutch.</li>
   </ol>
@@ -324,7 +326,8 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
   <ul>
     <li>You can't make new disc numbers: the disc's NFC tag is protected. Reuse an existing disc, or buy a spare one.</li>
     <li>Crackling or too loud? Choose <em>Softer</em> under Sound settings and convert again.</li>
-    <li>To restore a disc, copy the original files from your backup back onto the card.</li>
+    <li>To restore a disc, copy the original files from your backup back onto the card. No backup? Download the original files again from Timio at <a href="https://mytimio.com/download/" target="_blank" rel="noopener">mytimio.com/download</a>.</li>
+    <li>Timio's download page lets you pick up to 8 languages for the player. Those become the folders <code>L01</code>–<code>L08</code>; step 1 shows how to find which folder is which language.</li>
     <li>Everything runs in your browser, and nothing is uploaded. Save this page as a file on your computer to use it offline.</li>
   </ul>
 </article>
