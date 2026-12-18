@@ -44,7 +44,7 @@ main a{color:var(--teal);font-weight:600}
   <div class="tabs" role="tablist">
     <button id="t-man" role="tab" aria-selected="true" aria-controls="p-man" type="button">Manual</button>
     <button id="t-dec" role="tab" aria-selected="false" aria-controls="p-dec" type="button">Timio → WAV</button>
-    <button id="t-make" role="tab" aria-selected="false" aria-controls="p-make" type="button">Songs → Timio</button>
+    <button id="t-make" role="tab" aria-selected="false" aria-controls="p-make" type="button">Audio → Timio</button>
     <button id="t-lab" role="tab" aria-selected="false" aria-controls="p-lab" type="button">Label</button>
   </div>
 </header>
@@ -260,7 +260,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
       <div class="grid" id="lang-names"></div>
     </details>
     <div class="rec" id="zip-edit" hidden>
-      <div><strong>Make an edited copy</strong><br><span>Replace or remove files in the list, or add the songs you converted on the Songs → Timio tab. Then save a new zip to copy onto the SD card. Your original zip isn't changed.</span></div>
+      <div><strong>Make an edited copy</strong><br><span>Replace or remove files in the list, or add the songs you converted on the Audio → Timio tab. Then save a new zip to copy onto the SD card. Your original zip isn't changed.</span></div>
       <div class="side">
         <button id="zip-add-songs" class="ghost" type="button" disabled>Add converted songs</button>
         <button id="zip-save" class="go" type="button" disabled>Save edited zip</button>
@@ -329,7 +329,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
       </div>
       <div class="card">
         <strong>Sounds</strong>
-        <span style="color:var(--mut);font-size:14px;margin-top:-8px">Sound 1 is at one o'clock, 12 at the top, like a clock. Choose from 2,000+ icons or use your own picture. Songs you added on the Songs → Timio tab are shown with their sound number. The button below gives each one an icon that matches its title, or a best guess.</span>
+        <span style="color:var(--mut);font-size:14px;margin-top:-8px">Sound 1 is at one o'clock, 12 at the top, like a clock. Choose from 2,000+ icons or use your own picture. Songs you added on the Audio → Timio tab are shown with their sound number. The button below gives each one an icon that matches its title, or a best guess.</span>
         <button id="lab-auto" type="button" style="justify-self:start;background:transparent;color:var(--teal);border:2px solid var(--line);padding:0 12px;font-size:14px">Choose an icon based on the title</button>
         <div class="slots" id="slots"></div>
       </div>
@@ -378,7 +378,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
 
   <h2>3. Convert your songs</h2>
   <ol>
-    <li>Open the <strong>Songs → Timio</strong> tab and choose your language folder and disc number.</li>
+    <li>Open the <strong>Audio → Timio</strong> tab and choose your language folder and disc number.</li>
     <li>Add your songs (MP3, WAV, M4A, OGG or FLAC). They're sorted by file name onto sounds 1–12. Use <em>Plays as</em> to change where a file goes.</li>
     <li>Optional: add a <strong>disc title</strong> (<code>S00</code>) and <strong>quiz questions</strong> (<code>Q01</code>–<code>Q12</code>). Add audio files and set <em>Plays as</em> to <em>Disc title</em> or <em>Question 1–12</em>, or use <strong>Record your voice</strong>. Or type the text under <strong>Text to speech</strong> and a computer voice reads it: one line per file, so twelve lines give twelve quiz questions. The voice is downloaded the first time (this needs internet). Files with <code>title</code>, <code>S00</code>, <code>Q03</code> or <code>quiz 3</code> in the name are placed automatically. If your disc has quiz questions and you change its songs, make new questions too, or the quiz will ask about the old songs.</li>
     <li>Click <strong>Convert</strong>, listen to the results (this is how the Timio will sound), then click <strong>Save (.zip)</strong>.</li>
@@ -395,8 +395,8 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
   <h2>Or: edit a zip of your SD card</h2>
   <ol>
     <li>Zip your SD card (or one language folder) and drop the zip on the <strong>Timio → WAV</strong> tab.</li>
-    <li>Use <em>Replace</em> on a file to swap in another sound (MP3, WAV or a Timio file; it is converted with the settings on the Songs → Timio tab), or <em>Remove</em> to leave a file out. <em>Original</em> and <em>Undo</em> put things back.</li>
-    <li>Converted songs from the <strong>Songs → Timio</strong> tab can be put in with <em>Add converted songs</em>: files with the same name are replaced, others are added.</li>
+    <li>Use <em>Replace</em> on a file to swap in another sound (MP3, WAV or a Timio file; it is converted with the settings on the Audio → Timio tab), or <em>Remove</em> to leave a file out. <em>Original</em> and <em>Undo</em> put things back.</li>
+    <li>Converted songs from the <strong>Audio → Timio</strong> tab can be put in with <em>Add converted songs</em>: files with the same name are replaced, others are added.</li>
     <li>Click <strong>Save edited zip</strong>. Show → <em>Changed files</em> lists what you changed. Copy the contents of the new zip onto the SD card; the original zip stays as it was.</li>
   </ol>
 
@@ -1618,7 +1618,7 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
   }
   const fileTitle = (name) => { const b = name.replace(/\.[^.]+$/, ''); return /^L\d{4}[SQ]\d\d$/i.test(b) ? '' : b.replace(/^\d+[\s._-]+/, ''); };
 
-  // ================= Songs → Timio =================
+  // ================= Audio → Timio =================
   const songs = []; // {file, name, key ('S00' title, 'S01'-'S12' songs, 'Q01'-'Q12' quiz), status, frames, url, sec, info, err}
   let busy = false, recording = null;
   const pad = (n) => String(n).padStart(2, '0');
@@ -2003,7 +2003,7 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
     it.url = null; it.wav = null; it.err = null; it.bytes = bytes;
     try { Object.assign(it, a18Info(bytes)); } catch (e) { it.err = String(e.message || e); }
   }
-  async function toTimioBytes(file) { // .a18 is used as it is; other audio is converted with the Songs tab's sound settings
+  async function toTimioBytes(file) { // .a18 is used as it is; other audio is converted with the Audio tab's sound settings
     if (/\.a18$/i.test(file.name)) { const b = new Uint8Array(await file.arrayBuffer()); a18Info(b); return b; }
     const br = +$('br').value, x = await toMono16k(file), prep = TimioProc.prepare(x, { lufs: +$('lufs').value, trim: $('trim').value === '1' });
     return A18.timioFile(TimioProc.encodeClean(A18, prep.pcm, br).frames, br);
