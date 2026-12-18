@@ -329,7 +329,8 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
       </div>
       <div class="card">
         <strong>Sounds</strong>
-        <span style="color:var(--mut);font-size:14px;margin-top:-8px">Sound 1 is at one o'clock, 12 at the top, like a clock. Choose from 2,000+ icons or use your own picture. Songs you added on the Songs → Timio tab are shown with their sound number.</span>
+        <span style="color:var(--mut);font-size:14px;margin-top:-8px">Sound 1 is at one o'clock, 12 at the top, like a clock. Choose from 2,000+ icons or use your own picture. Songs you added on the Songs → Timio tab are shown with their sound number, and get an icon that matches their title where one is found.</span>
+        <button id="lab-auto" class="ghost" type="button" style="justify-self:start">Pick all icons from the song titles</button>
         <div class="slots" id="slots"></div>
       </div>
     </div>
@@ -401,7 +402,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
 
   <h2>5. Make a label</h2>
   <ol>
-    <li>Open the <strong>Label</strong> tab. Enter a title and pick a style. Under the title, pick the icon above the title; for each sound, click <em>Change icon</em> and search the 2,000+ icons (in English, e.g. dog, boat, star), or use your own picture. You can also upload a background picture.</li>
+    <li>Open the <strong>Label</strong> tab. Enter a title and pick a style. Under the title, pick the icon above the title; each sound gets an icon that fits its song title where one is found; click <em>Change icon</em> to choose another and search the 2,000+ icons (in English, e.g. dog, boat, star), or use your own picture. You can also upload a background picture.</li>
     <li>Click <strong>Save label (PDF)</strong> and print at <strong>100% / actual size</strong>, not "fit to page". Check that the line at the bottom measures exactly 5 cm.</li>
     <li>Cut along the dashed line and stick the label on the disc, with sound 12 at the top. Sticker paper works best. A small "Timio Tools" text sits in the bottom-right corner, where Timio puts its own logo; untick it under Style if you don't want it.</li>
   </ol>
@@ -636,7 +637,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   function updateExample() { $('example').textContent = fname(songs[0]?.key ?? 'S01'); }
   function renderMake() {
     updateExample();
-    try { buildSlots(); } catch (e) { /* label tab not set up yet */ }
+    try { buildSlots(); drawPreview(); } catch (e) { /* label tab not set up yet */ }
     try { if (!$('zip-edit').hidden) { const n = songs.filter((s) => s.frames).length; $('zip-add-songs').disabled = !n; $('zip-add-songs').textContent = 'Add converted songs' + (n ? ' (' + n + ')' : ''); } } catch (e) { /* */ }
     { const used = new Set(songs.map((s) => s.key)); const cur = $('tts-key').value; keySelect($('tts-key'), cur && !used.has(cur) ? cur : (!used.has('S00') ? 'S00' : KEYS.slice(13).find((k) => !used.has(k)) || 'Q01')); }
     if (!recording) { const used = new Set(songs.map((s) => s.key)); const cur = $('rec-key').value; keySelect($('rec-key'), cur && !used.has(cur) ? cur : (!used.has('S00') ? 'S00' : KEYS.slice(13).find((k) => !used.has(k)) || 'S00')); }
@@ -1058,9 +1059,57 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     return s;
   }
   const nice = (n) => n ? n.replace(/-/g, ' ') : 'no icon';
+  // ---- pick an icon from a song title: Dutch words via a small dictionary, English words via the icon names and tags
+  // Dutch (and a few German/English) words in song titles → a Lucide icon name
+  const NL_ICON = {
+    eend: 'duck', vis: 'fish', visje: 'fish', vogel: 'bird', mus: 'bird', merel: 'bird', uil: 'bird', hond: 'dog', kat: 'cat', poes: 'cat', konijn: 'rabbit', haas: 'rabbit',
+    muis: 'rat', slak: 'snail', schildpad: 'turtle', eekhoorn: 'squirrel', beer: 'panda', panda: 'panda', worm: 'worm', rups: 'worm', kever: 'bug', lieveheersbeestje: 'bug',
+    spin: 'bug', mier: 'bug', paard: 'chess-knight', pony: 'chess-knight', kip: 'egg', ei: 'egg', haan: 'egg', dier: 'paw-print', dieren: 'paw-print', boerderij: 'tractor', boer: 'tractor',
+    zon: 'sun', zonnetje: 'sun', maan: 'moon', maneschijn: 'moon', ster: 'star', nacht: 'moon', avond: 'moon', avondliedje: 'moon', slaap: 'moon', slapen: 'moon', droom: 'moon', bed: 'bed',
+    regen: 'cloud-rain', regenboog: 'rainbow', regenbogen: 'rainbow', sneeuw: 'snowflake', winter: 'snowflake', wind: 'wind', wolk: 'cloud', onweer: 'cloud-lightning',
+    boom: 'tree-deciduous', bos: 'trees', bloem: 'flower', roos: 'rose', blad: 'leaf', herfst: 'leaf', lente: 'sprout', zomer: 'sun', berg: 'mountain', zee: 'sailboat', water: 'droplet', strand: 'tree-palm',
+    appel: 'apple', banaan: 'banana', wortel: 'carrot', taart: 'cake', koek: 'cookie', ijs: 'ice-cream-cone', melk: 'milk', brood: 'croissant', eten: 'utensils',
+    verjaardag: 'cake', jarig: 'cake', feest: 'party-popper', cadeau: 'gift', kado: 'gift', kerst: 'tree-pine', kerstmis: 'tree-pine', sinterklaas: 'gift', pasen: 'egg',
+    trein: 'train-front', auto: 'car', bus: 'bus', boot: 'sailboat', bootje: 'sailboat', schip: 'ship', vliegtuig: 'plane', fiets: 'person-cycling', tractor: 'tractor', raket: 'rocket', brandweer: 'fire-extinguisher',
+    huis: 'house', deur: 'door-open', slot: 'lock', sleutel: 'key', kasteel: 'castle', kerk: 'church', god: 'hands-folded', heer: 'hands-folded', jezus: 'hands-folded', bidden: 'hands-folded', gebed: 'hands-folded', amen: 'hands-folded',
+    licht: 'lightbulb', lamp: 'lamp', kaars: 'flame', vuur: 'flame', hart: 'heart', liefde: 'heart', lief: 'heart', verlangen: 'heart', blij: 'face-grinning', vrolijk: 'face-grinning', lachen: 'face-grinning',
+    zingen: 'mic-vocal', zing: 'mic-vocal', lied: 'eighth-notes', muziek: 'eighth-notes', geluid: 'volume-2', trommel: 'drum', gitaar: 'guitar', piano: 'piano', fluit: 'eighth-notes', klok: 'clock', tijd: 'clock', bel: 'bell', klokken: 'bell',
+    telefoon: 'phone', boek: 'book-open', brief: 'mail', kroon: 'crown', prinses: 'crown', koning: 'crown', koningin: 'crown', spook: 'ghost', baby: 'baby', kind: 'baby', kinderen: 'users',
+    hand: 'hand', handen: 'hand', klap: 'hand', voet: 'footprints', voeten: 'footprints', oog: 'eye', ogen: 'eye', oor: 'ear', armen: 'hand-heart', veilig: 'shield-check', anders: 'shapes',
+    rikketikketak: 'clock', tik: 'clock', goliath: 'sword', david: 'sword', reus: 'sword', ridder: 'sword', paddenstoel: 'tree-deciduous', aap: 'banana', aapje: 'banana', wielen: 'bus', leven: 'cake', hoera: 'party-popper',
+    farm: 'tractor', boat: 'sailboat', wheels: 'bus', sleep: 'moon', night: 'moon', rain: 'cloud-rain', birthday: 'cake', christmas: 'tree-pine', spider: 'bug', bells: 'bell',
+    maken: 'hammer', gemaakt: 'hammer', dansen: 'eighth-notes', spelen: 'puzzle', bal: 'volleyball', school: 'school', vriend: 'users', vrienden: 'users', mama: 'heart', papa: 'heart', oma: 'heart', opa: 'heart',
+  };
+  const STOP = new Set('de het een en in op van voor met is zijn ik jij je je hij zij wij we ons onze mijn jouw er dat die dit wat wie hoe waar maar of nog al als aan uit naar bij ook zo te om tot nu dan zal kan wil the a an and of in on to for is my your our you me we it'.split(' '));
+  const TAGS = {};
+  for (const [k, v] of Object.entries(ICON_TAGS)) for (const w of v.split(' ')) if (w && w[0] !== '$') (TAGS[w] = TAGS[w] || []).push(k);
+  function stems(w) {
+    const out = [w];
+    for (const suf of ['tjes', 'pjes', 'etjes', 'jes', 'etje', 'tje', 'pje', 'je', 'en', 's', 'e']) if (w.length > suf.length + 2 && w.endsWith(suf)) out.push(w.slice(0, -suf.length));
+    return out;
+  }
+  function iconForTitle(title, avoid) {
+    const words = String(title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z]+/).filter((w) => w.length > 1 && !STOP.has(w));
+    const cands = [];
+    for (const w of words) for (const s of stems(w)) if (NL_ICON[s]) cands.push(NL_ICON[s]);
+    for (const w of words) for (const s of stems(w)) if (LABEL_ICONS[s]) cands.push(s);
+    for (const w of words) if (w.length >= 4) for (const s of stems(w)) for (const k of (TAGS[s] || []).slice(0, 3)) cands.push(k);
+    return cands.find((c) => !avoid.has(c)) || cands[0] || null;
+  }
+  function autoIcons() {
+    const used = new Set(slots.filter((s) => s.manual).map((s) => s.icon));
+    slots.forEach((s, i) => {
+      if (s.manual) return;
+      const song = songs.find((x) => x.key === 'S' + pad(i + 1));
+      const pick = song ? iconForTitle(song.title || fileTitle(song.name) || '', used) : null;
+      if (pick) { s.icon = pick; s.auto = true; used.add(pick); }
+      else if (s.auto) { s.icon = DEF[i]; s.auto = false; }
+    });
+  }
   const centre = { icon: 'eighth-notes', img: null };
   const slotObj = (i) => (i < 0 ? centre : slots[i]);
   function buildSlots() {
+    autoIcons();
     $('slots').textContent = ''; $('centre-slot').textContent = '';
     [[-1, centre], ...slots.map((s, i) => [i, s])].forEach(([i, s]) => {
       const box = i < 0 ? $('centre-slot') : $('slots');
@@ -1073,7 +1122,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
       if (i < 0) { const lbl = s.img ? 'own picture' : nice(s.icon); txt.append(el('b', null, lbl.charAt(0).toUpperCase() + lbl.slice(1))); cur.append(sv, txt); row.append(cur); }
       else txt.append(el('b', null, name));
       if (st) { const sn = el('span', 'song', '\u266a ' + st); sn.title = song.name; txt.append(el('br'), sn); }
-      if (i >= 0) { txt.append(el('br'), el('span', null, s.img ? 'own picture' : nice(s.icon))); cur.append(sv, txt); row.append(cur); }
+      if (i >= 0) { txt.append(el('br'), el('span', null, s.img ? 'own picture' : nice(s.icon) + (s.auto ? ' \u00b7 from the title' : ''))); cur.append(sv, txt); row.append(cur); }
       if (s.img) {
         const rm = el('button', 'pic', 'Remove picture'); rm.type = 'button';
         rm.addEventListener('click', () => { s.img = null; buildSlots(); drawPreview(); });
@@ -1087,7 +1136,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
       const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('aria-label', 'Own picture for ' + name.toLowerCase());
       inp.addEventListener('change', () => {
         const f = inp.files[0]; if (!f) return;
-        const img = new Image(); img.onload = () => { s.img = img; buildSlots(); drawPreview(); };
+        const img = new Image(); img.onload = () => { s.img = img; s.manual = true; buildSlots(); drawPreview(); };
         img.onerror = () => { $('msg-lab').textContent = 'That picture could not be opened.'; };
         img.src = URL.createObjectURL(f);
       });
@@ -1110,7 +1159,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     for (const n of list.slice(0, 240)) {
       const b = el('button'); b.type = 'button'; b.title = nice(n); b.setAttribute('aria-label', nice(n));
       b.append(iconSvg(n), el('small', null, nice(n)));
-      b.addEventListener('click', () => { slotObj(pickSlot).icon = n; slotObj(pickSlot).img = null; closePicker(); buildSlots(); drawPreview(); });
+      b.addEventListener('click', () => { const s = slotObj(pickSlot); s.icon = n; s.img = null; s.manual = true; s.auto = false; closePicker(); buildSlots(); drawPreview(); });
       g.append(b);
     }
     $('pick-n').textContent = list.length ? (list.length > 240 ? 'Showing 240 of ' + list.length + ' — type to narrow down' : list.length + ' icons') : 'No icons found. Try another word, in English (e.g. dog, boat, star).';
@@ -1129,7 +1178,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     $('pick-chips').append(b);
   }
   $('pick-q').addEventListener('input', renderPicker);
-  $('pick-none').addEventListener('click', () => { slotObj(pickSlot).icon = ''; slotObj(pickSlot).img = null; closePicker(); buildSlots(); drawPreview(); });
+  $('pick-none').addEventListener('click', () => { const s = slotObj(pickSlot); s.icon = ''; s.img = null; s.manual = true; s.auto = false; closePicker(); buildSlots(); drawPreview(); });
   $('pick-close').addEventListener('click', closePicker);
   $('picker').addEventListener('click', (e) => { if (e.target.id === 'picker') closePicker(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('picker').hidden) closePicker(); });
@@ -1158,6 +1207,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     const pdf = await TimioLabel.labelPdf(labCfg(), 'Timio label - ' + title);
     saveFile(pdf, 'Timio label ' + title.replace(/[^\w\s-]/g, '').trim() + '.pdf', $('msg-lab'), 'Label saved.');
   });
+  $('lab-auto').addEventListener('click', () => { for (const s of slots) { if (!s.img) s.manual = false; } buildSlots(); drawPreview(); });
   buildSlots();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawPreview);
   drawPreview();
