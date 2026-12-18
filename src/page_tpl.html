@@ -39,10 +39,10 @@ header p{margin:8px 0 0;max-width:62ch;color:#e9fbfa}
     <p>Turn your own songs into Timio files, listen to Timio files as WAV, and make a matching disc label. Everything happens in your browser; nothing is uploaded.</p></div>
   </div>
   <div class="tabs" role="tablist">
-    <button id="t-make" role="tab" aria-selected="true" aria-controls="p-make" type="button">Songs → Timio</button>
+    <button id="t-man" role="tab" aria-selected="true" aria-controls="p-man" type="button">Manual</button>
     <button id="t-dec" role="tab" aria-selected="false" aria-controls="p-dec" type="button">Timio → WAV</button>
+    <button id="t-make" role="tab" aria-selected="false" aria-controls="p-make" type="button">Songs → Timio</button>
     <button id="t-lab" role="tab" aria-selected="false" aria-controls="p-lab" type="button">Label</button>
-    <button id="t-man" role="tab" aria-selected="false" aria-controls="p-man" type="button">Manual</button>
   </div>
 </header>
 
@@ -91,7 +91,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
 .info p{margin:0 0 6px}
 </style>
 <main>
-<section id="p-make" class="panel" role="tabpanel" aria-labelledby="t-make">
+<section id="p-make" class="panel" role="tabpanel" aria-labelledby="t-make" hidden>
   <div class="target">
     <label>Language folder
       <select id="lang">
@@ -273,7 +273,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
 .man code{background:light-dark(#f4efe6,#2a3136);padding:1px 6px;border-radius:6px;font-size:15px}
 .man .note{background:light-dark(#fff1d6,#3a3020);border-radius:12px;padding:10px 14px;margin-top:10px}
 </style>
-<section id="p-man" class="panel" role="tabpanel" aria-labelledby="t-man" hidden>
+<section id="p-man" class="panel" role="tabpanel" aria-labelledby="t-man">
 <article class="man">
   <h2>How it works</h2>
   <p>A Timio disc doesn't hold any sound. All audio is on the SD card inside the player, and the disc only tells the player which set of files to play. To put your own songs on a disc, you replace that disc's audio files on the SD card. The original disc then plays your songs.</p>
@@ -376,7 +376,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   const canSave = () => !inClaude || !!downloads;
 
   // ---- tabs ----
-  const TABS = [['t-make', 'p-make'], ['t-dec', 'p-dec'], ['t-lab', 'p-lab'], ['t-man', 'p-man']];
+  const TABS = [['t-man', 'p-man'], ['t-dec', 'p-dec'], ['t-make', 'p-make'], ['t-lab', 'p-lab']];
   for (const [t, p] of TABS) {
     $(t).addEventListener('click', () => {
       for (const [t2, p2] of TABS) { $(t2).setAttribute('aria-selected', t2 === t); $(p2).hidden = p2 !== p; }
