@@ -1156,10 +1156,10 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
   // the centre icon above the title: cfg.centre = {icon, img}; default the eighth notes. Returns true when there is none.
   function centreIcon(ctx, cfg, x, y, mm, color) {
     const c = cfg.centre || {};
-    if (c.img) { picture(ctx, c.img, x, y, 4.6 * mm); return false; }
+    if (c.img) { picture(ctx, c.img, x, y, 5.6 * mm); return false; }
     const name = c.icon === undefined ? 'eighth-notes' : c.icon, d = name && LABEL_ICONS[name];
     if (!d) return true;
-    icon(ctx, d, x, y, 7 * mm, color, 2);
+    icon(ctx, d, x, y, 10.5 * mm, color, 1.9);
     return false;
   }
 
@@ -1205,7 +1205,7 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
     if (st !== 'blank') {
       const title = (cfg.title || '').trim(), sub = (cfg.subtitle || '').trim();
       const hasT = !!title, hasS = !!sub;
-      const noC = centreIcon(ctx, cfg, C, C - (hasT ? 7.5 : 0) * mm - (hasS ? 1.2 : 0) * mm, mm, st === 'colour' ? '#2B2B33' : '#E2584A'), up = noC ? 3.6 * mm : 0;
+      const noC = centreIcon(ctx, cfg, C, C - (hasT ? 9 : 0) * mm - (hasS ? 1.2 : 0) * mm, mm, st === 'colour' ? '#2B2B33' : '#E2584A'), up = noC ? 3.6 * mm : 0;
       ctx.fillStyle = '#2B2B33'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       if (hasT) {
         let fs = 5.6 * mm;
@@ -1324,7 +1324,7 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
       ctx.lineWidth = 0.8 * mm; ctx.strokeStyle = th.ring; ctx.beginPath(); ctx.arc(C, C, cr + 1.6 * mm, 0, 2 * Math.PI); ctx.stroke(); ctx.restore();
     }
     const title = (cfg.title || '').trim(), sub = (cfg.subtitle || '').trim(), hasT = !!title, hasS = !!sub;
-    const noC = centreIcon(ctx, cfg, C, C - (hasT ? 7.5 : 0) * mm - (hasS ? 1.2 : 0) * mm, mm, th.note), up = noC ? 3.6 * mm : 0;
+    const noC = centreIcon(ctx, cfg, C, C - (hasT ? 9 : 0) * mm - (hasS ? 1.2 : 0) * mm, mm, th.note), up = noC ? 3.6 * mm : 0;
     ctx.fillStyle = th.title; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (hasT) {
       let fs = 5.6 * mm; ctx.font = '600 ' + fs + 'px ' + font;
