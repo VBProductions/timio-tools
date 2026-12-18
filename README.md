@@ -9,7 +9,7 @@ Once GitHub Pages is on, the page is also at `https://<your-name>.github.io/timi
 
 | Tab | |
 |---|---|
-| **Songs → Timio** | Turns MP3/WAV/M4A files into Timio `.a18` files with the right names (`L03/L0324S01.a18`), saved as one zip: 12 songs, the disc title (`S00`) and quiz questions (`Q01`–`Q12`). You can record the title and questions with your microphone. Trims silence at the start, evens out loudness and prevents crackle. |
+| **Songs → Timio** | Turns MP3/WAV/M4A files into Timio `.a18` files with the right names (`L03/L0324S01.a18`), saved as one zip: 12 songs, the disc title (`S00`) and quiz questions (`Q01`–`Q12`). You can record the title and questions with your microphone, or type them and have a computer voice read them (text to speech). Trims silence at the start, evens out loudness and prevents crackle. |
 | **Timio → WAV** | Plays back or saves `.a18` files from the SD card as WAV. |
 | **Label** | Designs a printable label in the Timio disc shape: an icon or your own picture per location, an optional background picture, A4 PDF at true size. |
 | **Manual** | Step-by-step instructions. |
@@ -49,6 +49,7 @@ python3 tools/build_icons.py path/to/lucide/icons # refresh the icon set (option
 
 - A1800 codec: JavaScript port of [John-K/a1800_codec](https://github.com/John-K/a1800_codec) (Apache-2.0). It gives byte-for-byte the same output as the original.
 - Icons: [Lucide](https://lucide.dev) (ISC), see `third_party/lucide`.
+- Text to speech: [Piper](https://github.com/rhasspy/piper) voices through [vits-web](https://github.com/diffusionstudio/vits-web). These are loaded from the internet (jsDelivr and Hugging Face) only when you use text to speech; they are not part of this repo. Each voice has its own licence, see [piper-voices](https://huggingface.co/rhasspy/piper-voices). Text to speech works on the online page (GitHub Pages); when the page is opened as a local file the browser may block it.
 - This project: Apache-2.0, see `LICENSE` and `NOTICE`.
 
 Not affiliated with or endorsed by Timio. Use at your own risk, and keep a backup of your SD card.

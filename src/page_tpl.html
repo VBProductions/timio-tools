@@ -73,6 +73,7 @@ li.row .err{color:var(--coral);grid-column:1/-1}
 #rec-go span{color:#ff8a78}
 #rec-go.on{background:var(--coral)}
 #rec-go.on span{color:#fff}
+.tts .side{flex-wrap:wrap}
 .kind{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:light-dark(#e3f4f1,#1d3734);color:var(--teal)}
 .tag{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:light-dark(#fff1d6,#3a3020);color:var(--warn)}
 .empty{color:var(--mut);text-align:center;padding:10px;display:block}
@@ -120,6 +121,26 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
       <button id="rec-go" class="go" type="button"><span aria-hidden="true">●</span> Record</button>
       <span id="rec-time" style="font-variant-numeric:tabular-nums;color:var(--mut)"></span>
     </div>
+  </div>
+
+  <div class="rec tts" id="tts">
+    <div style="flex:1 1 100%"><strong>Text to speech</strong><br><span>Type a disc title or quiz questions and a computer voice reads them. One line per file: several lines become several questions. The voice (about 20–60 MB) is downloaded once, the first time; this needs internet.</span></div>
+    <textarea id="tts-text" rows="3" placeholder="Waar is de koe?&#10;Waar is de eend?" style="flex:1 1 100%;font:16px Inter,system-ui,sans-serif;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);resize:vertical"></textarea>
+    <div class="side">
+      <label style="display:flex;gap:6px;align-items:center;font-size:14px">Voice <select id="tts-voice">
+        <option value="nl_NL-mls-medium" selected>Dutch (Netherlands)</option>
+        <option value="nl_BE-nathalie-medium">Dutch (Belgium), Nathalie</option>
+        <option value="nl_BE-rdh-medium">Dutch (Belgium), RDH</option>
+        <option value="en_US-hfc_female-medium">English (US), female</option>
+        <option value="more">More voices…</option>
+      </select></label>
+      <label style="display:flex;gap:6px;align-items:center;font-size:14px">First line as <select id="tts-key"></select></label>
+    </div>
+    <div class="side">
+      <button id="tts-play" class="ghost" type="button">Listen</button>
+      <button id="tts-add" class="go" type="button">Add to list</button>
+    </div>
+    <p id="tts-msg" class="msg" style="flex:1 1 100%;margin:0" aria-live="polite"></p>
   </div>
 
   <details>
@@ -275,7 +296,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
   <ol>
     <li>Open the <strong>Songs → Timio</strong> tab and choose your language folder and disc number.</li>
     <li>Add your songs (MP3, WAV, M4A, OGG or FLAC). They're sorted by file name onto disc locations 1–12. Use <em>Plays as</em> to change where a file goes.</li>
-    <li>Optional: add a <strong>disc title</strong> (<code>S00</code>) and <strong>quiz questions</strong> (<code>Q01</code>–<code>Q12</code>). Add audio files and set <em>Plays as</em> to <em>Disc title</em> or <em>Question 1–12</em>, or use <strong>Record your voice</strong>. Files with <code>title</code>, <code>S00</code>, <code>Q03</code> or <code>quiz 3</code> in the name are placed automatically. If your disc has quiz questions and you change its songs, make new questions too, or the quiz will ask about the old songs.</li>
+    <li>Optional: add a <strong>disc title</strong> (<code>S00</code>) and <strong>quiz questions</strong> (<code>Q01</code>–<code>Q12</code>). Add audio files and set <em>Plays as</em> to <em>Disc title</em> or <em>Question 1–12</em>, or use <strong>Record your voice</strong>. Or type the text under <strong>Text to speech</strong> and a computer voice reads it: one line per file, so twelve lines give twelve quiz questions. The voice is downloaded the first time (this needs internet). Files with <code>title</code>, <code>S00</code>, <code>Q03</code> or <code>quiz 3</code> in the name are placed automatically. If your disc has quiz questions and you change its songs, make new questions too, or the quiz will ask about the old songs.</li>
     <li>Click <strong>Convert</strong>, listen to the results (this is how the Timio will sound), then click <strong>Save (.zip)</strong>.</li>
   </ol>
   <p>The default settings work well: 32 kbps, the quiet start removed, even volume, and protection against crackling. Under <em>Sound settings</em> you can choose softer or louder, or keep the quiet start.</p>
@@ -317,7 +338,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
 <section class="info">
   <p>Copy the files from the ZIP onto a copy of the SD card, into your language folder (e.g. <strong>L03</strong>), replacing the original files with the same names. Keep the originals safe.</p>
   <p>Tip: save this page as a file on your computer and double-click it to open. It then works without internet.</p>
-  <p>The A1800 codec is a JavaScript port of the open-source John-K/a1800_codec (Apache-2.0) and gives exactly the same output. Label icons: <a href="https://lucide.dev">Lucide</a>.</p>
+  <p>The A1800 codec is a JavaScript port of the open-source John-K/a1800_codec (Apache-2.0) and gives exactly the same output. Label icons: <a href="https://lucide.dev">Lucide</a>. Text to speech: <a href="https://github.com/rhasspy/piper">Piper</a> voices through <a href="https://github.com/diffusionstudio/vits-web">vits-web</a>, loaded from the internet only when you use it; each voice has its own licence, listed with the <a href="https://huggingface.co/rhasspy/piper-voices">Piper voices</a>.</p>
   <details style="padding:0;border:0;background:transparent"><summary style="font-weight:500">Icon license (ISC)</summary>
   <p style="white-space:pre-line">ISC License
 
@@ -444,6 +465,8 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   function updateExample() { $('example').textContent = fname(songs[0]?.key ?? 'S01'); }
   function renderMake() {
     updateExample();
+    { const used = new Set(songs.map((s) => s.key)); const cur = $('tts-key').value; keySelect($('tts-key'), cur && !used.has(cur) ? cur : (!used.has('S00') ? 'S00' : KEYS.slice(13).find((k) => !used.has(k)) || 'Q01')); }
+    if (!recording) { const used = new Set(songs.map((s) => s.key)); const cur = $('rec-key').value; keySelect($('rec-key'), cur && !used.has(cur) ? cur : (!used.has('S00') ? 'S00' : KEYS.slice(13).find((k) => !used.has(k)) || 'S00')); }
     $('c-make').textContent = songs.length ? '(' + songs.length + ')' : '';
     const done = songs.filter((s) => s.frames);
     const slots = songs.map((s) => s.key), dup = new Set(slots.filter((s, i) => slots.indexOf(s) !== i));
@@ -475,7 +498,6 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
       L.append(li);
     });
     if (dup.size) $('msg-make').textContent = 'Two files play as the same thing (' + [...dup].map(keyName).join(', ') + '); choose a different one for each.';
-    if (!recording) { const used = new Set(songs.map((s) => s.key)); const cur = $('rec-key').value; keySelect($('rec-key'), cur && !used.has(cur) ? cur : (!used.has('S00') ? 'S00' : KEYS.slice(13).find((k) => !used.has(k)) || 'S00')); }
   }
   function addSongs(list) {
     const fs = [...list].filter((f) => /\.(mp3|wav|m4a|aac|ogg|oga|flac|opus|webm)$/i.test(f.name) || (f.type || '').startsWith('audio/'));
@@ -569,6 +591,73 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     msg.textContent = 'Recording ' + keyName(key).toLowerCase() + '… Click Stop when you\'re done (1 minute at most).';
   }
   $('rec-go').addEventListener('click', () => { if (recording) recording.mr.stop(); else startRec(); });
+
+  // ---- text to speech (Piper voices via vits-web, loaded on first use)
+  const TTS_URLS = ['https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm', 'https://esm.sh/@diffusionstudio/vits-web@1.0.3'];
+  let ttsLib = null, ttsBusy = false;
+  const tmsg = (s) => { $('tts-msg').textContent = s; };
+  async function loadTts() {
+    if (ttsLib) return ttsLib;
+    let last;
+    for (const u of TTS_URLS) { try { ttsLib = await import(u); return ttsLib; } catch (e) { last = e; } }
+    throw new Error('the speech engine could not be loaded (' + (last && last.message || last) + ')');
+  }
+  async function speak(text) {
+    const lib = await loadTts(), voiceId = $('tts-voice').value;
+    return lib.predict({ text, voiceId }, (p) => {
+      if (p && p.total) { tmsg('Downloading the voice (once)… ' + Math.round(100 * p.loaded / p.total) + '%'); }
+    });
+  }
+  const ttsLines = () => $('tts-text').value.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+  function ttsFail(e) {
+    const m = String(e && e.message || e);
+    tmsg('Text to speech didn\'t work: ' + m + '. It needs internet and works best on the online version of this page (for example on GitHub Pages) in Chrome, Edge or Firefox. Inside the Claude app, or when the page is opened as a file, the browser may block the download.');
+  }
+  async function ttsRun(add) {
+    if (ttsBusy) return;
+    const lines = ttsLines();
+    if (!lines.length) { tmsg('Type some text first.'); $('tts-text').focus(); return; }
+    ttsBusy = true; $('tts-play').disabled = $('tts-add').disabled = true;
+    try {
+      tmsg('Loading the speech engine…'); await tick();
+      if (!add) {
+        const wav = await speak(lines[0]); tmsg('');
+        const au = new Audio(URL.createObjectURL(wav)); au.onended = () => URL.revokeObjectURL(au.src); await au.play();
+      } else {
+        const used = new Set(songs.map((s) => s.key)), first = $('tts-key').value;
+        const group = first === 'S00' ? KEYS.slice(13) : first[0] === 'Q' ? KEYS.slice(13) : KEYS.slice(1, 13);
+        let k = first, n = 0;
+        for (const line of lines) {
+          if (n > 0) { k = group.slice(Math.max(0, group.indexOf(k) + 1)).find((x) => !used.has(x)) || group.find((x) => !used.has(x)); if (!k) { tmsg('All places are used; the remaining lines were skipped.'); break; } }
+          used.add(k); n++;
+          tmsg('Making speech ' + n + ' of ' + lines.length + '…'); await tick();
+          const wav = await speak(line);
+          songs.push({ file: wav, name: 'Speech: \u201c' + line + '\u201d.wav', key: k });
+          renderMake();
+        }
+        if (n) tmsg(n === 1 ? 'Added to the list. Click Convert to make the Timio file.' : n + ' files added to the list. Click Convert to make the Timio files.');
+      }
+    } catch (e) { ttsFail(e); }
+    ttsBusy = false; $('tts-play').disabled = $('tts-add').disabled = false;
+  }
+  $('tts-play').addEventListener('click', () => ttsRun(false));
+  $('tts-add').addEventListener('click', () => ttsRun(true));
+  $('tts-voice').addEventListener('change', async () => {
+    const sel = $('tts-voice');
+    if (sel.value !== 'more') return;
+    sel.value = 'nl_NL-mls-medium'; sel.disabled = true; tmsg('Loading the list of voices…');
+    try {
+      const lib = await loadTts(), v = await lib.voices();
+      const list = (Array.isArray(v) ? v : Object.entries(v).map(([key, x]) => ({ key, ...x }))).filter((x) => x && x.key);
+      const lang = (x) => (x.language && (x.language.name_english + (x.language.country_english ? ' (' + x.language.country_english + ')' : ''))) || x.key.split('-')[0];
+      list.sort((a, b) => lang(a).localeCompare(lang(b)) || a.key.localeCompare(b.key));
+      sel.textContent = '';
+      for (const x of list) { const o = el('option', null, lang(x) + ', ' + (x.name || x.key.split('-')[1]) + (x.quality ? ' (' + x.quality.replace('_', ' ') + ')' : '')); o.value = x.key; sel.append(o); }
+      sel.value = list.some((x) => x.key === 'nl_NL-mls-medium') ? 'nl_NL-mls-medium' : list[0].key;
+      tmsg(list.length + ' voices. "medium" sounds best; "low" downloads faster.');
+    } catch (e) { ttsFail(e); }
+    sel.disabled = false;
+  });
 
   // ================= Timio → WAV =================
   const items = [];
