@@ -1108,6 +1108,7 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
 (function (root) {
   'use strict';
   const DISC_MM = 114;                 // across the flat sides (124 mm across the corners)
+  const PAD_MM = 2;                    // room around the disc so the cut line is never clipped at the flat sides
   const PAL = ['#F26B5B', '#F6A33B', '#E9B91E', '#7DC36B', '#3FB6B2', '#4C8DE0', '#8A6BD9', '#E46FAE', '#F26B5B', '#F6A33B', '#7DC36B', '#3FB6B2'];
   const PASTEL = ['#FFD6D1', '#FFE7B8', '#FFF4B0', '#D9F2C2', '#C9ECF0', '#D4DDFB', '#E6D6F7', '#FBD3E6', '#FFD6D1', '#FFE7B8', '#D9F2C2', '#C9ECF0'];
   const NOTE = () => LABEL_ICONS['eighth-notes'] || 'M9 18V5l11-2v13';
@@ -1340,7 +1341,7 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
   function pdfText(s) { return '(' + String(s).replace(/[^\x20-\x7e]/g, '?').replace(/([\\()])/g, '\\$1') + ')'; }
   function makePdf(img, pxW, pxH, heading, flate) {
     const f = (v) => v.toFixed(2);
-    const W = 210 * PT, H = 297 * PT, size = DISC_MM * PT, x = (W - size) / 2, y = H - 40 * PT - size;
+    const W = 210 * PT, H = 297 * PT, size = (DISC_MM + 2 * PAD_MM) * PT, x = (W - size) / 2, y = H - (40 - PAD_MM) * PT - size;
     const lines = [
       'BT /F1 13 Tf ' + (20 * PT).toFixed(2) + ' ' + (H - 22 * PT).toFixed(2) + ' Td ' + pdfText(heading) + ' Tj ET',
       'BT /F1 9 Tf ' + (20 * PT).toFixed(2) + ' ' + (32 * PT).toFixed(2) + ' Td ' + pdfText('Print at 100% / actual size (not "fit to page"). Cut along the dashed line: 114 mm across the sides, 124 mm across the corners.') + ' Tj ET',
@@ -1369,10 +1370,10 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
 
   // render cfg at 600 dpi and wrap in an A4 PDF
   async function labelPdf(cfg, heading) {
-    const mm = 600 / 25.4, px = Math.round(DISC_MM * mm);
+    const px = Math.round((DISC_MM + 2 * PAD_MM) * 600 / 25.4), mm = px / (DISC_MM + 2 * PAD_MM);
     const cv = document.createElement('canvas'); cv.width = cv.height = px;
     const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, px, px);
-    draw(ctx, cfg, px / DISC_MM);
+    draw(ctx, cfg, mm, PAD_MM * mm, PAD_MM * mm);
     if (typeof CompressionStream !== 'undefined') { // lossless: raw RGB, zlib-compressed
       const d = ctx.getImageData(0, 0, px, px).data, rgb = new Uint8Array(px * px * 3);
       for (let i = 0, j = 0; i < d.length; i += 4) { rgb[j++] = d[i]; rgb[j++] = d[i + 1]; rgb[j++] = d[i + 2]; }
@@ -1383,7 +1384,7 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
     return makePdf(new Uint8Array(await blob.arrayBuffer()), px, px, heading, false);
   }
 
-  const TimioLabel = { draw, labelPdf, makePdf, DISC_MM, ICONS: () => Object.keys(LABEL_ICONS), PAL };
+  const TimioLabel = { draw, labelPdf, makePdf, DISC_MM, PAD_MM, ICONS: () => Object.keys(LABEL_ICONS), PAL };
   if (typeof module !== 'undefined') module.exports = TimioLabel; else root.TimioLabel = TimioLabel;
 })(this);
 
@@ -2042,7 +2043,8 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
   function drawPreview() {
     const cv = $('preview'), ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, cv.width, cv.height);
-    TimioLabel.draw(ctx, labCfg(), cv.width / TimioLabel.DISC_MM);
+    const mm = cv.width / (TimioLabel.DISC_MM + 2 * TimioLabel.PAD_MM);
+    TimioLabel.draw(ctx, labCfg(), mm, TimioLabel.PAD_MM * mm, TimioLabel.PAD_MM * mm);
   }
   for (const id of ['lab-title', 'lab-sub', 'lab-style']) $(id).addEventListener('input', drawPreview);
   $('lab-style').addEventListener('change', drawPreview);

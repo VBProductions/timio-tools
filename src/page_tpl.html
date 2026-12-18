@@ -1044,7 +1044,8 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   function drawPreview() {
     const cv = $('preview'), ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, cv.width, cv.height);
-    TimioLabel.draw(ctx, labCfg(), cv.width / TimioLabel.DISC_MM);
+    const mm = cv.width / (TimioLabel.DISC_MM + 2 * TimioLabel.PAD_MM);
+    TimioLabel.draw(ctx, labCfg(), mm, TimioLabel.PAD_MM * mm, TimioLabel.PAD_MM * mm);
   }
   for (const id of ['lab-title', 'lab-sub', 'lab-style']) $(id).addEventListener('input', drawPreview);
   $('lab-style').addEventListener('change', drawPreview);
