@@ -36,7 +36,7 @@
 
   // cfg: { style: 'candy'|'pastel'|'colour'|'blank', title, subtitle, slots: [{icon, img}] x12 (index 0 = location 1), font }
   // draws the label into a square of side 114 mm * mm, starting at (ox, oy)
-  function draw(ctx, cfg, mm, ox = 0, oy = 0) {
+  function drawClassic(ctx, cfg, mm, ox = 0, oy = 0) {
     const S = DISC_MM * mm, C = S / 2, R = 44.45 * mm, cr = 24 * mm, dot = 8 * mm, isz = 9.5 * mm;
     const st = cfg.style || 'candy', font = cfg.font || 'Fredoka, Inter, system-ui, sans-serif';
     ctx.save(); ctx.translate(ox, oy);
@@ -100,6 +100,120 @@
     ctx.save(); outline(ctx, C, mm); ctx.setLineDash([1.1 * mm, 0.8 * mm]); ctx.lineWidth = 0.25 * mm; ctx.strokeStyle = '#2B2B33'; ctx.stroke(); ctx.restore();
     ctx.restore();
   }
+
+  // ---- extra styles, described as themes ----
+  const BRIGHT = ['#E8453C', '#F28C28', '#F5C21B', '#6DB33F', '#1FA595', '#2F7FD8', '#7A4FC9', '#D9468F', '#E8453C', '#F28C28', '#6DB33F', '#1FA595'];
+  const OCEAN = ['#0E7C9A', '#1593B3', '#1FA6C4', '#2C8FD1', '#3A77C9', '#2A5EA8', '#1E4C8F', '#2A5EA8', '#3A77C9', '#2C8FD1', '#1FA6C4', '#1593B3'];
+  function rnd(seed) { return () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }; }
+  function star(ctx, x, y, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.45 : r; i ? ctx.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)) : ctx.moveTo(x + q * Math.cos(a), y + q * Math.sin(a)); }
+    ctx.closePath(); ctx.fill();
+  }
+  const THEMES = {
+    bold: { // full-colour sections, white circles with coloured icons
+      bg: '#FFFFFF', wedges: (n) => BRIGHT[n - 1], sep: '#FFFFFF',
+      centre: '#FFFFFF', ring: null, title: '#2B2B33', sub: '#555560', note: '#E8453C',
+      dot: () => '#FFFFFF', dotLine: null, ico: (n) => BRIGHT[n - 1], icoW: 2.2,
+    },
+    rainbow: { // white, rainbow rings around each location
+      bg: '#FFFFFF', centre: '#FFFFFF', rainbowRing: true, title: '#2B2B33', sub: '#555560', note: '#7A4FC9',
+      dot: () => '#FFFFFF', dotLine: (n) => BRIGHT[n - 1], dotW: 1.1, ico: (n) => BRIGHT[n - 1], icoW: 2.1,
+    },
+    night: { // dark blue sky with stars, gold circles
+      bg: '#1D2747', stars: true, centre: '#26335C', ring: '#F5C84B', ringDash: true, title: '#FFFFFF', sub: '#C9D3F0', note: '#F5C84B',
+      dot: () => '#F5C84B', dotLine: null, ico: () => '#1D2747', icoW: 2.1,
+    },
+    ocean: { // light-to-deep blue water with waves, white circles
+      bg: 'ocean', waves: true, centre: '#FFFFFF', ring: '#FFFFFF', title: '#16476B', sub: '#3D6F91', note: '#1593B3',
+      dot: () => '#FFFFFF', dotLine: null, ico: (n) => OCEAN[n - 1], icoW: 2.1,
+    },
+    kraft: { // brown paper look, cream circles, dark brown icons
+      bg: '#D9B98C', speckle: true, centre: '#FFF8EC', ring: '#6B4A2B', ringDash: true, title: '#4A3220', sub: '#6B4A2B', note: '#B5532E',
+      dot: () => '#FFF8EC', dotLine: () => '#6B4A2B', dotW: 0.35, dotDash: true, ico: () => '#4A3220', icoW: 1.9,
+    },
+    minimal: { // white with thin grey lines, black icons
+      bg: '#FFFFFF', centre: '#FFFFFF', centreLine: '#B9B9C2', title: '#1E1E24', sub: '#6A6A75', note: '#1E1E24', thin: true,
+      dot: () => '#FFFFFF', dotLine: () => '#B9B9C2', dotW: 0.3, ico: () => '#1E1E24', icoW: 1.6,
+    },
+  };
+  function drawThemed(ctx, cfg, mm, ox = 0, oy = 0) {
+    const th = THEMES[cfg.style];
+    const S = DISC_MM * mm, C = S / 2, R = 44.45 * mm, cr = 24 * mm, dot = 8 * mm, isz = 9.5 * mm;
+    const font = cfg.font || 'Fredoka, Inter, system-ui, sans-serif';
+    ctx.save(); ctx.translate(ox, oy);
+    ctx.save(); outline(ctx, C, mm); ctx.clip();
+    if (th.bg === 'ocean') {
+      const g = ctx.createRadialGradient(C, C, cr, C, C, 0.62 * S); g.addColorStop(0, '#BFEAF3'); g.addColorStop(0.55, '#5FB8D6'); g.addColorStop(1, '#2A7DB0');
+      ctx.fillStyle = g;
+    } else ctx.fillStyle = th.bg;
+    ctx.fillRect(0, 0, S, S);
+    if (cfg.bg) { const b = cfg.bg, k = Math.max(S / b.width, S / b.height), w = b.width * k, h = b.height * k; ctx.drawImage(b, (S - w) / 2, (S - h) / 2, w, h); }
+    else {
+      if (th.wedges) for (let n = 1; n <= 12; n++) {
+        ctx.beginPath(); ctx.moveTo(C, C);
+        const [x1, y1] = pos(C, S, n - 0.5), [x2, y2] = pos(C, S, n + 0.5);
+        ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.closePath(); ctx.fillStyle = th.wedges(n); ctx.fill();
+        if (th.sep) { ctx.strokeStyle = th.sep; ctx.lineWidth = 0.6 * mm; ctx.stroke(); }
+      }
+      if (th.stars) {
+        const r = rnd(7); ctx.fillStyle = '#FFFFFF';
+        for (let i = 0; i < 70; i++) {
+          const a = r() * 2 * Math.PI, d = cr + 3 * mm + r() * (0.62 * S - cr), x = C + d * Math.sin(a), y = C - d * Math.cos(a);
+          ctx.globalAlpha = 0.35 + 0.5 * r(); star(ctx, x, y, (0.35 + r() * 0.9) * mm);
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (th.waves) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 0.5 * mm; ctx.lineCap = 'round';
+        for (let k = 0; k < 4; k++) {
+          const rr = cr + 5 * mm + k * 9.5 * mm; ctx.beginPath();
+          for (let i = 0; i <= 720; i++) { const a = i * Math.PI / 360, q = rr + 0.9 * mm * Math.sin(a * 24 + k), x = C + q * Math.sin(a), y = C - q * Math.cos(a); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+          ctx.stroke();
+        }
+      }
+      if (th.speckle) {
+        const r = rnd(3);
+        for (let i = 0; i < 900; i++) { ctx.fillStyle = r() < 0.5 ? 'rgba(120,80,40,0.18)' : 'rgba(255,240,215,0.25)'; ctx.beginPath(); ctx.arc(r() * S, r() * S, (0.08 + r() * 0.22) * mm, 0, 2 * Math.PI); ctx.fill(); }
+      }
+      if (th.thin) { // fine guide circle through the locations
+        ctx.strokeStyle = '#E2E2E8'; ctx.lineWidth = 0.25 * mm; ctx.beginPath(); ctx.arc(C, C, R, 0, 2 * Math.PI); ctx.stroke();
+      }
+    }
+    ctx.restore();
+    // centre
+    ctx.beginPath(); ctx.arc(C, C, cr, 0, 2 * Math.PI); ctx.fillStyle = th.centre; ctx.fill();
+    if (th.centreLine) { ctx.strokeStyle = th.centreLine; ctx.lineWidth = 0.3 * mm; ctx.stroke(); }
+    if (th.rainbowRing) {
+      for (let n = 1; n <= 12; n++) {
+        ctx.beginPath(); ctx.arc(C, C, cr + 1.4 * mm, (n - 3.5) * Math.PI / 6 + 0.04, (n - 2.5) * Math.PI / 6 - 0.04);
+        ctx.strokeStyle = BRIGHT[n - 1]; ctx.lineWidth = 1.3 * mm; ctx.lineCap = 'round'; ctx.stroke();
+      }
+    } else if (th.ring) {
+      ctx.save(); if (th.ringDash) { ctx.setLineDash([0.5 * mm, 1.8 * mm]); ctx.lineCap = 'round'; }
+      ctx.lineWidth = 0.8 * mm; ctx.strokeStyle = th.ring; ctx.beginPath(); ctx.arc(C, C, cr + 1.6 * mm, 0, 2 * Math.PI); ctx.stroke(); ctx.restore();
+    }
+    const title = (cfg.title || '').trim(), sub = (cfg.subtitle || '').trim(), hasT = !!title, hasS = !!sub;
+    icon(ctx, NOTE(), C, C - (hasT ? 7.5 : 0) * mm - (hasS ? 1.2 : 0) * mm, 7 * mm, th.note, 2);
+    ctx.fillStyle = th.title; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (hasT) {
+      let fs = 5.6 * mm; ctx.font = '600 ' + fs + 'px ' + font;
+      while (ctx.measureText(title).width > 2 * cr - 6 * mm && fs > 2.6 * mm) { fs -= 0.2 * mm; ctx.font = '600 ' + fs + 'px ' + font; }
+      ctx.fillText(title, C, C + 1.6 * mm - (hasS ? 1.2 : 0) * mm);
+    }
+    if (hasS) { ctx.font = '500 ' + 2.7 * mm + 'px ' + font; ctx.fillStyle = th.sub; ctx.fillText(sub, C, C + 6.3 * mm); }
+    // locations
+    for (let n = 1; n <= 12; n++) {
+      const s = (cfg.slots || [])[n - 1] || {}, [x, y] = pos(C, R, n), d = LABEL_ICONS[s.icon];
+      ctx.beginPath(); ctx.arc(x, y, dot, 0, 2 * Math.PI); ctx.fillStyle = th.dot(n); ctx.fill();
+      if (th.dotLine) { ctx.save(); if (th.dotDash) ctx.setLineDash([0.9 * mm, 0.7 * mm]); ctx.strokeStyle = th.dotLine(n); ctx.lineWidth = (th.dotW || 0.45) * mm; ctx.stroke(); ctx.restore(); }
+      if (s.img) picture(ctx, s.img, x, y, dot - (th.dotLine ? ((th.dotW || 0.45) / 2 + 0.1) * mm : 0.7 * mm));
+      else if (d) icon(ctx, d, x, y, isz, th.ico(n), th.icoW);
+    }
+    ctx.save(); outline(ctx, C, mm); ctx.setLineDash([1.1 * mm, 0.8 * mm]); ctx.lineWidth = 0.25 * mm; ctx.strokeStyle = '#2B2B33'; ctx.stroke(); ctx.restore();
+    ctx.restore();
+  }
+  function draw(ctx, cfg, mm, ox = 0, oy = 0) { return (THEMES[cfg.style] ? drawThemed : drawClassic)(ctx, cfg, mm, ox, oy); }
 
   // ---- minimal PDF: A4 page, one JPEG placed at true size, some Helvetica text and a 5 cm check line ----
   const PT = 72 / 25.4; // points per mm
