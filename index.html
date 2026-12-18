@@ -336,7 +336,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
 
   <h2>5. Make a label</h2>
   <ol>
-    <li>Open the <strong>Label</strong> tab. Enter a title and pick a style. For each sound, click <em>Change icon</em> and search the 2,000+ icons (in English, e.g. dog, boat, star), or use your own picture. You can also upload a background picture.</li>
+    <li>Open the <strong>Label</strong> tab. Enter a title and pick a style. For the centre and each sound, click <em>Change icon</em> and search the 2,000+ icons (in English, e.g. dog, boat, star), or use your own picture. You can also upload a background picture.</li>
     <li>Click <strong>Save label (PDF)</strong> and print at <strong>100% / actual size</strong>, not "fit to page". Check that the line at the bottom measures exactly 5 cm.</li>
     <li>Cut along the dashed line and stick the label on the disc, with sound 12 at the top. Sticker paper works best. A small "Timio Tools" text sits in the bottom-right corner, where Timio puts its own logo; untick it under Style if you don't want it.</li>
   </ol>
@@ -1152,6 +1152,16 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
     ctx.restore();
   }
 
+  // the centre icon above the title: cfg.centre = {icon, img}; default the eighth notes. Returns true when there is none.
+  function centreIcon(ctx, cfg, x, y, mm, color) {
+    const c = cfg.centre || {};
+    if (c.img) { picture(ctx, c.img, x, y, 4.6 * mm); return false; }
+    const name = c.icon === undefined ? 'eighth-notes' : c.icon, d = name && LABEL_ICONS[name];
+    if (!d) return true;
+    icon(ctx, d, x, y, 7 * mm, color, 2);
+    return false;
+  }
+
   // cfg: { style: 'candy'|'pastel'|'colour'|'blank', title, subtitle, slots: [{icon, img}] x12 (index 0 = location 1), font }
   // draws the label into a square of side 114 mm * mm, starting at (ox, oy)
   function drawClassic(ctx, cfg, mm, ox = 0, oy = 0) {
@@ -1194,15 +1204,15 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
     if (st !== 'blank') {
       const title = (cfg.title || '').trim(), sub = (cfg.subtitle || '').trim();
       const hasT = !!title, hasS = !!sub;
-      icon(ctx, NOTE(), C, C - (hasT ? 7.5 : 0) * mm - (hasS ? 1.2 : 0) * mm, 7 * mm, st === 'colour' ? '#2B2B33' : '#E2584A', 2);
+      const noC = centreIcon(ctx, cfg, C, C - (hasT ? 7.5 : 0) * mm - (hasS ? 1.2 : 0) * mm, mm, st === 'colour' ? '#2B2B33' : '#E2584A'), up = noC ? 3.6 * mm : 0;
       ctx.fillStyle = '#2B2B33'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       if (hasT) {
         let fs = 5.6 * mm;
         ctx.font = '600 ' + fs + 'px ' + font;
         while (ctx.measureText(title).width > 2 * cr - 6 * mm && fs > 2.6 * mm) { fs -= 0.2 * mm; ctx.font = '600 ' + fs + 'px ' + font; }
-        ctx.fillText(title, C, C + 1.6 * mm - (hasS ? 1.2 : 0) * mm);
+        ctx.fillText(title, C, C + 1.6 * mm - (hasS ? 1.2 : 0) * mm - up);
       }
-      if (hasS) { ctx.font = '500 ' + 2.7 * mm + 'px ' + font; ctx.fillStyle = '#555560'; ctx.fillText(sub, C, C + 6.3 * mm); }
+      if (hasS) { ctx.font = '500 ' + 2.7 * mm + 'px ' + font; ctx.fillStyle = '#555560'; ctx.fillText(sub, C, C + 6.3 * mm - up); }
     }
     // the 12 locations
     for (let n = 1; n <= 12; n++) {
@@ -1313,14 +1323,14 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
       ctx.lineWidth = 0.8 * mm; ctx.strokeStyle = th.ring; ctx.beginPath(); ctx.arc(C, C, cr + 1.6 * mm, 0, 2 * Math.PI); ctx.stroke(); ctx.restore();
     }
     const title = (cfg.title || '').trim(), sub = (cfg.subtitle || '').trim(), hasT = !!title, hasS = !!sub;
-    icon(ctx, NOTE(), C, C - (hasT ? 7.5 : 0) * mm - (hasS ? 1.2 : 0) * mm, 7 * mm, th.note, 2);
+    const noC = centreIcon(ctx, cfg, C, C - (hasT ? 7.5 : 0) * mm - (hasS ? 1.2 : 0) * mm, mm, th.note), up = noC ? 3.6 * mm : 0;
     ctx.fillStyle = th.title; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (hasT) {
       let fs = 5.6 * mm; ctx.font = '600 ' + fs + 'px ' + font;
       while (ctx.measureText(title).width > 2 * cr - 6 * mm && fs > 2.6 * mm) { fs -= 0.2 * mm; ctx.font = '600 ' + fs + 'px ' + font; }
-      ctx.fillText(title, C, C + 1.6 * mm - (hasS ? 1.2 : 0) * mm);
+      ctx.fillText(title, C, C + 1.6 * mm - (hasS ? 1.2 : 0) * mm - up);
     }
-    if (hasS) { ctx.font = '500 ' + 2.7 * mm + 'px ' + font; ctx.fillStyle = th.sub; ctx.fillText(sub, C, C + 6.3 * mm); }
+    if (hasS) { ctx.font = '500 ' + 2.7 * mm + 'px ' + font; ctx.fillStyle = th.sub; ctx.fillText(sub, C, C + 6.3 * mm - up); }
     // locations
     for (let n = 1; n <= 12; n++) {
       const s = (cfg.slots || [])[n - 1] || {}, [x, y] = pos(C, R, n), d = LABEL_ICONS[s.icon];
@@ -1959,14 +1969,18 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
     return s;
   }
   const nice = (n) => n ? n.replace(/-/g, ' ') : 'no icon';
+  const centre = { icon: 'eighth-notes', img: null };
+  const slotObj = (i) => (i < 0 ? centre : slots[i]);
   function buildSlots() {
     const box = $('slots'); box.textContent = '';
-    slots.forEach((s, i) => {
+    [[-1, centre], ...slots.map((s, i) => [i, s])].forEach(([i, s]) => {
+      const name = i < 0 ? 'Centre' : 'Sound ' + (i + 1), id = i < 0 ? 'centre' : String(i + 1);
       const row = el('div', 'slot');
       const cur = el('div', 'cur');
-      const sv = iconSvg(s.icon); sv.style.background = TimioLabel.PAL[i];
-      const song = songs.find((x) => x.key === 'S' + pad(i + 1)), st = song ? (song.title || song.name.replace(/\.[^.]+$/, '')) : '';
-      const txt = el('div'); txt.append(el('b', null, 'Sound ' + (i + 1)));
+      const sv = iconSvg(s.icon); sv.style.background = i < 0 ? '#3B4CAD' : TimioLabel.PAL[i];
+      const song = i < 0 ? null : songs.find((x) => x.key === 'S' + pad(i + 1)), st = song ? (song.title || song.name.replace(/\.[^.]+$/, '')) : '';
+      const txt = el('div'); txt.append(el('b', null, name));
+      if (i < 0) txt.append(el('br'), el('span', 'song', 'above the title'));
       if (st) { const sn = el('span', 'song', '\u266a ' + st); sn.title = song.name; txt.append(el('br'), sn); }
       txt.append(el('br'), el('span', null, s.img ? 'own picture' : nice(s.icon)));
       cur.append(sv, txt); row.append(cur);
@@ -1975,12 +1989,12 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
         rm.addEventListener('click', () => { s.img = null; buildSlots(); drawPreview(); });
         row.append(rm);
       } else {
-        const ch = el('button', 'pic', 'Change icon'); ch.type = 'button'; ch.id = 'lab-icon-' + (i + 1);
+        const ch = el('button', 'pic', 'Change icon'); ch.type = 'button'; ch.id = 'lab-icon-' + id;
         ch.addEventListener('click', () => openPicker(i, ch));
         row.append(ch);
       }
       const lab = el('label', 'btn pic'); lab.append(s.img ? 'Other picture' : 'Own picture');
-      const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('aria-label', 'Own picture for sound ' + (i + 1));
+      const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('aria-label', 'Own picture for ' + name.toLowerCase());
       inp.addEventListener('change', () => {
         const f = inp.files[0]; if (!f) return;
         const img = new Image(); img.onload = () => { s.img = img; buildSlots(); drawPreview(); };
@@ -1988,6 +2002,7 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
         img.src = URL.createObjectURL(f);
       });
       lab.append(inp); row.append(lab);
+      if (i < 0) row.style.cssText = 'padding-bottom:8px;border-bottom:1px solid var(--line)';
       box.append(row);
     });
   }
@@ -2006,7 +2021,7 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
     for (const n of list.slice(0, 240)) {
       const b = el('button'); b.type = 'button'; b.title = nice(n); b.setAttribute('aria-label', nice(n));
       b.append(iconSvg(n), el('small', null, nice(n)));
-      b.addEventListener('click', () => { slots[pickSlot].icon = n; slots[pickSlot].img = null; closePicker(); buildSlots(); drawPreview(); });
+      b.addEventListener('click', () => { slotObj(pickSlot).icon = n; slotObj(pickSlot).img = null; closePicker(); buildSlots(); drawPreview(); });
       g.append(b);
     }
     $('pick-n').textContent = list.length ? (list.length > 240 ? 'Showing 240 of ' + list.length + ' — type to narrow down' : list.length + ' icons') : 'No icons found. Try another word, in English (e.g. dog, boat, star).';
@@ -2014,18 +2029,18 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
   }
   function openPicker(i, back) {
     pickSlot = i; pickBack = back;
-    const song = songs.find((x) => x.key === 'S' + pad(i + 1)), st = song ? (song.title || song.name.replace(/\.[^.]+$/, '')) : '';
-    $('pick-title').textContent = 'Choose an icon for sound ' + (i + 1) + (st ? ': \u201c' + st + '\u201d' : '');
+    const song = i < 0 ? null : songs.find((x) => x.key === 'S' + pad(i + 1)), st = song ? (song.title || song.name.replace(/\.[^.]+$/, '')) : '';
+    $('pick-title').textContent = i < 0 ? 'Choose the centre icon' : 'Choose an icon for sound ' + (i + 1) + (st ? ': \u201c' + st + '\u201d' : '');
     $('pick-q').value = ''; $('picker').hidden = false; renderPicker(); $('pick-q').focus();
   }
-  function closePicker() { $('picker').hidden = true; if (pickBack && document.contains(pickBack)) pickBack.focus(); else { const b = $('lab-icon-' + (pickSlot + 1)); if (b) b.focus(); } }
+  function closePicker() { $('picker').hidden = true; if (pickBack && document.contains(pickBack)) pickBack.focus(); else { const b = $('lab-icon-' + (pickSlot < 0 ? 'centre' : pickSlot + 1)); if (b) b.focus(); } }
   for (const [c, label] of CATS) {
     const b = el('button', null, label); b.type = 'button'; b.dataset.cat = c;
     b.addEventListener('click', () => { pickCat = c; $('pick-q').value = ''; renderPicker(); });
     $('pick-chips').append(b);
   }
   $('pick-q').addEventListener('input', renderPicker);
-  $('pick-none').addEventListener('click', () => { slots[pickSlot].icon = ''; slots[pickSlot].img = null; closePicker(); buildSlots(); drawPreview(); });
+  $('pick-none').addEventListener('click', () => { slotObj(pickSlot).icon = ''; slotObj(pickSlot).img = null; closePicker(); buildSlots(); drawPreview(); });
   $('pick-close').addEventListener('click', closePicker);
   $('picker').addEventListener('click', (e) => { if (e.target.id === 'picker') closePicker(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('picker').hidden) closePicker(); });
@@ -2038,7 +2053,7 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
     img.src = URL.createObjectURL(f);
   });
   $('bg-clear').addEventListener('click', () => { bgImg = null; $('bg-clear').hidden = true; drawPreview(); });
-  const labCfg = (style) => ({ style: style || $('lab-style').value, title: $('lab-title').value, subtitle: $('lab-sub').value, slots, bg: bgImg, brand: $('lab-brand').checked });
+  const labCfg = (style) => ({ style: style || $('lab-style').value, title: $('lab-title').value, subtitle: $('lab-sub').value, slots, centre, bg: bgImg, brand: $('lab-brand').checked });
   function drawPreview() {
     const cv = $('preview'), ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, cv.width, cv.height);
