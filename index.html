@@ -110,8 +110,8 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
   <div class="drop" id="drop-make">
     <svg aria-hidden="true" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--teal)"><path d="M9 18V5l11-2v13"/><path d="M9 9l11-2"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
     <h2>Drop your songs here</h2>
-    <p>MP3, WAV, M4A, OGG or FLAC. A disc has 12 songs, a disc title and 12 quiz questions.</p>
-    <label class="btn pick">Choose files<input id="f-make" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" multiple></label>
+    <p>MP3, WAV, M4A, OGG or FLAC, or a .zip of them. A disc has 12 songs, a disc title and 12 quiz questions.</p>
+    <label class="btn pick">Choose files<input id="f-make" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.zip" multiple></label>
   </div>
 
   <div class="rec" id="rec">
@@ -177,14 +177,15 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
 <section id="p-dec" class="panel" role="tabpanel" aria-labelledby="t-dec" hidden>
   <div class="drop" id="drop-dec">
     <svg aria-hidden="true" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--teal)"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>
-    <h2>Drop .a18 files here</h2>
-    <p>Timio files (with GENERALPLUS header) and plain .a18 files, 4.8–32 kbps</p>
-    <label class="btn pick">Choose files<input id="f-dec" type="file" accept=".a18" multiple></label>
+    <h2>Drop .a18 files or a .zip here</h2>
+    <p>Timio files (with GENERALPLUS header) and plain .a18 files, 4.8–32 kbps. A zip of your SD card or a language folder works too.</p>
+    <label class="btn pick">Choose files<input id="f-dec" type="file" accept=".a18,.zip" multiple></label>
   </div>
   <section aria-live="polite" style="display:grid;gap:12px">
     <div class="bar">
       <h2>Files <span id="c-dec"></span></h2>
       <div class="side">
+        <label id="dec-filter-l" style="display:none;gap:6px;align-items:center;font-size:14px">Show <select id="dec-filter"></select></label>
         <button id="clear-dec" class="ghost" type="button" disabled>Clear</button>
         <button id="save-dec" class="go" type="button" disabled>Save all (.zip of WAVs)</button>
       </div>
@@ -289,7 +290,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
   <ol>
     <li>File names look like <code>L0324S05.a18</code>: language <code>03</code>, disc <code>24</code>, disc location <code>S05</code>.</li>
     <li>Each disc has <code>S01</code>–<code>S12</code> for the 12 locations, clockwise like a clock: 1 at one o'clock, 12 at the top. <code>S00</code> seems to be the disc title you hear when you put the disc on. Many discs also have <code>Q01</code>–<code>Q12</code>: short spoken quiz questions, probably one for each location (question 5 asks for location 5). Disc <code>00</code> holds system sounds.</li>
-    <li>To find which number belongs to a disc, listen to a few <code>S00</code> or <code>S01</code> files on the <strong>Timio → WAV</strong> tab, or replace one file with a test sound and see which disc plays it.</li>
+    <li>To find which number belongs to a disc, listen to a few <code>S00</code> or <code>S01</code> files on the <strong>Timio → WAV</strong> tab, or replace one file with a test sound and see which disc plays it. Tip: zip your whole language folder (or the SD card) and drop the zip on that tab. Use <em>Show</em> to pick one disc, then click <em>Play</em> on its title.</li>
   </ol>
 
   <h2>3. Convert your songs</h2>
@@ -1305,6 +1306,36 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
   }
   addEventListener('dragover', (e) => e.preventDefault()); addEventListener('drop', (e) => e.preventDefault());
 
+  // ---- read a .zip (stored or deflate entries; no zip64) → [{path, data: Uint8Array}]
+  async function readZip(file) {
+    const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer);
+    let e = -1;
+    for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (e < 0) throw new Error('this is not a zip file');
+    const count = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+    if (count === 0xffff || p === 0xffffffff) throw new Error('this zip is too large (zip64); unzip it and choose the files instead');
+    const out = [], utf8 = new TextDecoder(), cp437 = new TextDecoder('latin1');
+    for (let n = 0; n < count; n++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('damaged zip file');
+      const flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+      const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+      const path = ((flags & 0x800) ? utf8 : cp437).decode(buf.subarray(p + 46, p + 46 + nl));
+      p += 46 + nl + xl + cl;
+      out.push({ path, method, flags, start: lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), csize });
+    }
+    return {
+      entries: out.filter((x) => !x.path.endsWith('/') && !/(^|\/)(__MACOSX\/|\.)/.test(x.path)),
+      async data(x) {
+        if (x.flags & 1) throw new Error('encrypted zip files are not supported');
+        const raw = buf.subarray(x.start, x.start + x.csize);
+        if (x.method === 0) return raw.slice();
+        if (x.method !== 8) throw new Error('unsupported zip compression');
+        return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      },
+    };
+  }
+  const baseName = (path) => path.split('/').pop();
+
   // ================= Songs → Timio =================
   const songs = []; // {file, name, key ('S00' title, 'S01'-'S12' songs, 'Q01'-'Q12' quiz), status, frames, url, sec, info, err}
   let busy = false, recording = null;
@@ -1368,8 +1399,16 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
     });
     if (dup.size) $('msg-make').textContent = 'Two files play as the same thing (' + [...dup].map(keyName).join(', ') + '); choose a different one for each.';
   }
-  function addSongs(list) {
-    const fs = [...list].filter((f) => /\.(mp3|wav|m4a|aac|ogg|oga|flac|opus|webm)$/i.test(f.name) || (f.type || '').startsWith('audio/'));
+  async function addSongs(list) {
+    list = [...list]; const zips = list.filter((f) => /\.zip$/i.test(f.name));
+    if (zips.length) {
+      list = list.filter((f) => !zips.includes(f)); $('msg-make').textContent = 'Opening zip…';
+      for (const z of zips) {
+        try { const zr = await readZip(z); for (const x of zr.entries) if (/\.(mp3|wav|m4a|aac|ogg|oga|flac|opus|webm)$/i.test(x.path)) list.push(new File([await zr.data(x)], baseName(x.path))); }
+        catch (e) { $('msg-make').textContent = z.name + ': ' + (e.message || e); return; }
+      }
+    }
+    const fs = list.filter((f) => /\.(mp3|wav|m4a|aac|ogg|oga|flac|opus|webm)$/i.test(f.name) || (f.type || '').startsWith('audio/'));
     if (!fs.length) { $('msg-make').textContent = 'No audio files found in your selection.'; return; }
     fs.sort((a, b) => a.name.localeCompare(b.name, 'nl', { numeric: true }));
     const used = new Set(songs.map((s) => s.key));
@@ -1530,49 +1569,107 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
 
   // ================= Timio → WAV =================
   const items = [];
+  let decShow = 60;
+  const groupOf = (it) => { const m = /^L(\d\d)(\d\d)/i.exec(baseName(it.name)); return m ? 'L' + m[1] + ' disc ' + m[2] : 'Other files'; };
+  const shownDec = () => { const f = $('dec-filter').value; return f && f !== '*' ? items.filter((i) => groupOf(i) === f) : items; };
   function renderDec() {
     $('c-dec').textContent = items.length ? '(' + items.length + ')' : '';
-    $('save-dec').disabled = !items.some((i) => i.wav) || !canSave();
+    const groups = [...new Set(items.map(groupOf))].sort();
+    const fl = $('dec-filter'), cur = fl.value;
+    $('dec-filter-l').style.display = groups.length > 1 ? 'flex' : 'none';
+    if (fl.dataset.g !== groups.join('|')) {
+      fl.dataset.g = groups.join('|');
+      fl.textContent = ''; const all = el('option', null, 'All files'); all.value = '*'; fl.append(all);
+      for (const g of groups) { const o = el('option', null, g.replace(/disc 00$/, 'system sounds')); o.value = g; fl.append(o); }
+      fl.value = groups.includes(cur) ? cur : '*';
+    }
+    const shown = shownDec();
+    $('save-dec').textContent = fl.value && fl.value !== '*' ? 'Save these (.zip of WAVs)' : 'Save all (.zip of WAVs)';
+    $('save-dec').disabled = !shown.some((i) => !i.err) || !canSave();
     $('clear-dec').disabled = !items.length;
     const L = $('list-dec'); L.textContent = '';
     if (!items.length) { L.append(el('li', 'empty', 'No files chosen yet.')); return; }
-    for (const it of items) {
+    for (const it of shown.slice(0, decShow)) {
       const li = el('li', 'row'), a = el('div');
-      const md = /^L(\d\d)(\d\d)([SQ])(\d\d)\.a18$/i.exec(it.name);
+      const md = /^L(\d\d)(\d\d)([SQ])(\d\d)\.a18$/i.exec(baseName(it.name));
       const what = !md ? '' : md[2] === '00' ? 'System sound · ' : 'Disc ' + +md[2] + ' · ' + (md[3].toUpperCase() === 'Q' ? 'quiz question ' + +md[4] : md[4] === '00' ? 'disc title' : 'location ' + +md[4]) + ' · ';
-      a.append(el('div', 'n', it.name), el('div', 'm', it.wav ? what + fmt(it.sec) + ' · ' + it.bitrate / 1000 + ' kbps' : it.err ? 'Could not be decoded' : 'Working…'));
+      a.append(el('div', 'n', it.name), el('div', 'm', it.err ? 'Could not be decoded' : what + fmt(it.sec) + ' · ' + it.bitrate / 1000 + ' kbps'));
       li.append(a);
       const side = el('div', 'side');
       if (it.timio) side.append(el('span', 'tag', 'Timio'));
-      if (it.wav && !inClaude) { const d = el('a', null, 'Save WAV'); d.href = it.url; d.download = it.wavName; d.style.cssText = 'font-weight:600;color:var(--teal)'; side.append(d); }
+      if (!it.err && !it.wav) {
+        const pl = el('button', 'ghost', '▶ Play'); pl.type = 'button'; pl.setAttribute('aria-label', 'Play ' + it.name);
+        pl.addEventListener('click', () => { if (ensureWav(it)) { it.autoplay = true; renderDec(); } });
+        side.append(pl);
+      }
+      if (!it.err && !inClaude) {
+        const d = el('button', 'ghost', 'Save WAV'); d.type = 'button';
+        d.addEventListener('click', () => { if (!ensureWav(it)) return; const x = el('a'); x.href = it.url; x.download = baseName(it.wavName); document.body.append(x); x.click(); x.remove(); renderDec(); });
+        side.append(d);
+      }
       li.append(side);
-      if (it.wav) { const au = el('audio'); au.controls = true; au.preload = 'none'; au.src = it.url; li.append(au); }
+      if (it.wav) { const au = el('audio'); au.controls = true; au.preload = 'none'; au.src = it.url; li.append(au); if (it.autoplay) { it.autoplay = false; au.play().catch(() => {}); } }
       if (it.err) li.append(el('div', 'err', it.err));
       L.append(li);
     }
+    if (shown.length > decShow) {
+      const li = el('li', 'empty'), b = el('button', 'ghost', 'Show ' + Math.min(60, shown.length - decShow) + ' more (' + (shown.length - decShow) + ' not shown)');
+      b.type = 'button'; b.addEventListener('click', () => { decShow += 60; renderDec(); }); li.append(b); L.append(li);
+    }
+  }
+  $('dec-filter').addEventListener('change', () => { decShow = 60; renderDec(); });
+  // read the header only; audio is decoded when played or saved
+  function a18Info(bytes) {
+    const timio = bytes.length > 54 && String.fromCharCode.apply(null, bytes.subarray(4, 15)) === 'GENERALPLUS', off = timio ? 48 : 0;
+    if (bytes.length - off < 6) throw new Error('File too small');
+    const dv = new DataView(bytes.buffer, bytes.byteOffset + off), len = dv.getUint32(0, true), bitrate = dv.getUint16(4, true);
+    if (!bitrate || bitrate % 400) throw new Error('Not an A1800 file (bitrate ' + bitrate + ')');
+    return { timio, bitrate, sec: Math.floor(Math.min(len, bytes.length - off - 6) / (bitrate / 400)) * 0.02 };
+  }
+  function ensureWav(it) {
+    if (it.wav) return true;
+    try {
+      const res = A18.decodeFile(it.bytes);
+      it.wav = A18.toWav(res.samples, res.sampleRate);
+      it.url = URL.createObjectURL(new Blob([it.wav], { type: 'audio/wav' }));
+      it.sec = res.samples.length / res.sampleRate;
+      return true;
+    } catch (e) { it.err = String(e.message || e); renderDec(); return false; }
   }
   async function addA18(list) {
-    const fs = [...list].filter((f) => /\.a18$/i.test(f.name));
+    const fs = [];
+    for (const f of list) {
+      if (/\.a18$/i.test(f.name)) fs.push({ name: f.name, read: async () => new Uint8Array(await f.arrayBuffer()) });
+      else if (/\.zip$/i.test(f.name)) {
+        try {
+          $('msg-dec').textContent = 'Opening ' + f.name + '…'; await tick();
+          const zr = await readZip(f);
+          for (const x of zr.entries) if (/\.a18$/i.test(x.path)) fs.push({ name: x.path, read: () => zr.data(x) });
+        } catch (e) { $('msg-dec').textContent = f.name + ': ' + (e.message || e); return; }
+      }
+    }
     if (!fs.length) { $('msg-dec').textContent = 'No .a18 files found in your selection.'; return; }
-    $('msg-dec').textContent = '';
+    fs.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+    let n = 0;
     for (const f of fs) {
       const it = { name: f.name, wavName: f.name.replace(/\.a18$/i, '') + '.wav' };
-      items.push(it); renderDec(); await tick();
-      try {
-        const res = A18.decodeFile(new Uint8Array(await f.arrayBuffer()));
-        it.wav = A18.toWav(res.samples, res.sampleRate);
-        it.url = URL.createObjectURL(new Blob([it.wav], { type: 'audio/wav' }));
-        it.sec = res.samples.length / res.sampleRate; it.bitrate = res.bitrate; it.timio = res.timio;
-      } catch (e) { it.err = String(e.message || e); }
-      renderDec();
+      try { it.bytes = await f.read(); Object.assign(it, a18Info(it.bytes)); } catch (e) { it.err = String(e.message || e); }
+      items.push(it);
+      if (++n % 50 === 0) { $('msg-dec').textContent = 'Reading ' + n + ' of ' + fs.length + '…'; await tick(); }
     }
-    $('msg-dec').textContent = items.filter((i) => i.wav).length + ' of ' + items.length + ' files ready.';
+    renderDec();
+    const ok = fs.length - items.slice(-fs.length).filter((i) => i.err).length;
+    $('msg-dec').textContent = ok + ' of ' + fs.length + ' files ready. Click Play to listen' + (groupsCount() > 1 ? ', and use Show to pick one disc.' : '.');
   }
+  const groupsCount = () => new Set(items.map(groupOf)).size;
   dropzone('drop-dec', 'f-dec', addA18);
-  $('clear-dec').addEventListener('click', () => { for (const i of items) if (i.url) URL.revokeObjectURL(i.url); items.length = 0; $('msg-dec').textContent = ''; renderDec(); });
-  $('save-dec').addEventListener('click', () => {
-    const used = new Set(), files = [];
-    for (const i of items) if (i.wav) { let n = i.wavName, k = 2; while (used.has(n)) n = i.wavName.replace(/\.wav$/, ' (' + k++ + ').wav'); used.add(n); files.push({ name: n, data: i.wav }); }
+  $('clear-dec').addEventListener('click', () => { for (const i of items) if (i.url) URL.revokeObjectURL(i.url); items.length = 0; decShow = 60; $('dec-filter').value = '*'; $('msg-dec').textContent = ''; renderDec(); });
+  $('save-dec').addEventListener('click', async () => {
+    const used = new Set(), files = [], list = shownDec().filter((i) => !i.err), btn = $('save-dec');
+    btn.disabled = true; let n = 0;
+    for (const i of list) { if (!i.wav) { ensureWav(i); if (++n % 10 === 0) { $('msg-dec').textContent = 'Decoding ' + n + '…'; await tick(); } } }
+    btn.disabled = false;
+    for (const i of list) if (i.wav) { let n = i.wavName, k = 2; while (used.has(n)) n = i.wavName.replace(/\.wav$/, ' (' + k++ + ').wav'); used.add(n); files.push({ name: n, data: i.wav }); }
     saveZip(files, 'Timio decoded.zip', $('msg-dec'));
   });
 
