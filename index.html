@@ -249,6 +249,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
       <div class="card">
         <label>Title <input id="lab-title" type="text" value="My songs" maxlength="30"></label>
         <label>Subtitle <input id="lab-sub" type="text" value="12 songs" maxlength="40"></label>
+        <div style="display:grid;gap:4px"><strong style="font-size:14px">Icon above the title</strong><div class="slots" id="centre-slot"></div></div>
         <label>Style
           <select id="lab-style"><option value="candy" selected>Candy (coloured circles)</option><option value="pastel">Pastel (coloured sections)</option><option value="bold">Bold (bright sections)</option><option value="rainbow">Rainbow (coloured rings)</option><option value="night">Night sky (stars, dark blue)</option><option value="ocean">Ocean (blue water and waves)</option><option value="kraft">Kraft paper (brown, stitched)</option><option value="minimal">Minimal (thin lines, black icons)</option><option value="colour">Colouring page (black and white)</option></select>
         </label>
@@ -336,7 +337,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
 
   <h2>5. Make a label</h2>
   <ol>
-    <li>Open the <strong>Label</strong> tab. Enter a title and pick a style. For the centre and each sound, click <em>Change icon</em> and search the 2,000+ icons (in English, e.g. dog, boat, star), or use your own picture. You can also upload a background picture.</li>
+    <li>Open the <strong>Label</strong> tab. Enter a title and pick a style. Under the title, pick the icon above the title; for each sound, click <em>Change icon</em> and search the 2,000+ icons (in English, e.g. dog, boat, star), or use your own picture. You can also upload a background picture.</li>
     <li>Click <strong>Save label (PDF)</strong> and print at <strong>100% / actual size</strong>, not "fit to page". Check that the line at the bottom measures exactly 5 cm.</li>
     <li>Cut along the dashed line and stick the label on the disc, with sound 12 at the top. Sticker paper works best. A small "Timio Tools" text sits in the bottom-right corner, where Timio puts its own logo; untick it under Style if you don't want it.</li>
   </ol>
@@ -1972,18 +1973,19 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
   const centre = { icon: 'eighth-notes', img: null };
   const slotObj = (i) => (i < 0 ? centre : slots[i]);
   function buildSlots() {
-    const box = $('slots'); box.textContent = '';
+    $('slots').textContent = ''; $('centre-slot').textContent = '';
     [[-1, centre], ...slots.map((s, i) => [i, s])].forEach(([i, s]) => {
+      const box = i < 0 ? $('centre-slot') : $('slots');
       const name = i < 0 ? 'Centre' : 'Sound ' + (i + 1), id = i < 0 ? 'centre' : String(i + 1);
       const row = el('div', 'slot');
       const cur = el('div', 'cur');
       const sv = iconSvg(s.icon); sv.style.background = i < 0 ? '#3B4CAD' : TimioLabel.PAL[i];
       const song = i < 0 ? null : songs.find((x) => x.key === 'S' + pad(i + 1)), st = song ? (song.title || song.name.replace(/\.[^.]+$/, '')) : '';
-      const txt = el('div'); txt.append(el('b', null, name));
-      if (i < 0) txt.append(el('br'), el('span', 'song', 'above the title'));
+      const txt = el('div');
+      if (i < 0) { const lbl = s.img ? 'own picture' : nice(s.icon); txt.append(el('b', null, lbl.charAt(0).toUpperCase() + lbl.slice(1))); cur.append(sv, txt); row.append(cur); }
+      else txt.append(el('b', null, name));
       if (st) { const sn = el('span', 'song', '\u266a ' + st); sn.title = song.name; txt.append(el('br'), sn); }
-      txt.append(el('br'), el('span', null, s.img ? 'own picture' : nice(s.icon)));
-      cur.append(sv, txt); row.append(cur);
+      if (i >= 0) { txt.append(el('br'), el('span', null, s.img ? 'own picture' : nice(s.icon))); cur.append(sv, txt); row.append(cur); }
       if (s.img) {
         const rm = el('button', 'pic', 'Remove picture'); rm.type = 'button';
         rm.addEventListener('click', () => { s.img = null; buildSlots(); drawPreview(); });
@@ -2002,7 +2004,6 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
         img.src = URL.createObjectURL(f);
       });
       lab.append(inp); row.append(lab);
-      if (i < 0) row.style.cssText = 'padding-bottom:8px;border-bottom:1px solid var(--line)';
       box.append(row);
     });
   }
