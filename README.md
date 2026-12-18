@@ -1,0 +1,54 @@
+# Timio tools
+
+Put your own songs on a [Timio](https://timio.co) kids' audio player, and make a matching disc label.
+
+**[Open the Timio converter](index.html)**: a single web page that runs fully in your browser. Nothing is uploaded.
+Once GitHub Pages is on, the page is also at `https://<your-name>.github.io/timio-tools/`.
+
+## What it does
+
+| Tab | |
+|---|---|
+| **Songs → Timio** | Turns MP3/WAV/M4A files into Timio `.a18` files with the right names (`L03/L0324S01.a18`), saved as one zip. Trims silence at the start, evens out loudness and prevents crackle. |
+| **Timio → WAV** | Plays back or saves `.a18` files from the SD card as WAV. |
+| **Label** | Designs a printable label in the Timio disc shape: an icon or your own picture per location, an optional background picture, A4 PDF at true size. |
+| **Manual** | Step-by-step instructions. |
+
+## Quick start
+
+1. Take the SD card out of the Timio and make a backup copy of it.
+2. Open the page, go to **Songs → Timio**, pick a language folder (for example `L03` Dutch) and a disc number that is not in use.
+3. Add your songs and choose a disc location (1–12) for each, then **Convert** and **Save zip**.
+4. Unzip onto the SD card, inside the language folder.
+5. Your songs play when the Timio reads a disc with that number: a spare disc of that number with your own label on it.
+
+The NFC tag in a disc is protected, so making a disc with a *new* number is not possible yet. See [docs/FORMAT.md](docs/FORMAT.md).
+
+## File format
+
+The format is described in [docs/FORMAT.md](docs/FORMAT.md): a 48-byte GENERALPLUS header, a length and bitrate field, then A1800 audio frames (16 kHz mono).
+
+## Command line
+
+`scripts/enc.sh` does the same conversion with ffmpeg and the Rust [a1800_codec](https://github.com/John-K/a1800_codec):
+
+```sh
+A1800=/path/to/a1800_codec scripts/enc.sh song.mp3 L0324S01.a18
+```
+
+## Building
+
+`index.html` is built from `src/`:
+
+```sh
+python3 tools/build_page.py                       # src/* → index.html
+python3 tools/build_icons.py path/to/lucide/icons # refresh the icon set (optional)
+```
+
+## Credits and licence
+
+- A1800 codec: JavaScript port of [John-K/a1800_codec](https://github.com/John-K/a1800_codec) (Apache-2.0). It gives byte-for-byte the same output as the original.
+- Icons: [Lucide](https://lucide.dev) (ISC), see `third_party/lucide`.
+- This project: Apache-2.0, see `LICENSE` and `NOTICE`.
+
+Not affiliated with or endorsed by Timio. Use at your own risk, and keep a backup of your SD card.

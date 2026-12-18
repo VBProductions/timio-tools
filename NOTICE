@@ -1,0 +1,9 @@
+Timio tools
+Copyright 2026 the timio-tools contributors
+
+The A1800 codec (src/a18dec.js and src/tables.json) is a JavaScript port of
+a1800_codec by John-K (https://github.com/John-K/a1800_codec), licensed under the Apache License 2.0.
+
+The label icons are from Lucide (https://lucide.dev), ISC License, see third_party/lucide/LICENSE.
+
+Timio is a trademark of its owner. This project is not affiliated with or endorsed by Timio.

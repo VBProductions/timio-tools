@@ -1,0 +1,7 @@
+*.a18
+*.mp3
+*.wav
+*.zip
+*.pdf
+__pycache__/
+.DS_Store

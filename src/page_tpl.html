@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timio converter</title>
+<meta name="claude:search" content="A tool for the Timio kids' audio player: convert MP3, WAV or M4A songs into Timio .a18 files with the right file names per disc, or turn .a18 files back into WAV to listen to them. You pick files, preview the result and save everything as a ZIP. Runs entirely in the browser, also as a standalone file without internet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffaf3,#15191c);--card:light-dark(#ffffff,#1f2529);--ink:light-dark(#22262b,#eef1f2);--mut:light-dark(#5b6168,#a7b0b6);--line:light-dark(#ece3d6,#2e363c);--teal:light-dark(#1f8f8b,#4cc7c2);--coral:light-dark(#d94c3e,#ff7d6f);--sun:#f6b53b;--warn:light-dark(#9a5b00,#ffd27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fredoka,Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button,label.btn{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:focus-visible,label.btn:focus-within,select:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+select,input[type=number]{font:16px Inter,system-ui,sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--teal);color:#fff;padding:26px 16px 0}
+header .in{max-width:980px;margin:0 auto;display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:8px 0 0;max-width:62ch;color:#e9fbfa}
+.dots{display:flex;gap:8px;flex:none}
+.dots span{width:22px;height:22px;border-radius:50%;display:block}
+.tabs{max-width:980px;margin:22px auto 0;display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{background:transparent;color:#fff;border-radius:14px 14px 0 0;padding:0 20px;min-height:48px}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+</style>
+<header>
+  <div class="in">
+    <div class="dots" aria-hidden="true"><span style="background:#F26B5B"></span><span style="background:#F6A33B"></span><span style="background:#F5CE3E"></span><span style="background:#7DC36B"></span><span style="background:#4C8DE0"></span></div>
+    <div><h1>Timio converter</h1>
+    <p>Turn your own songs into Timio files, listen to Timio files as WAV, and make a matching disc label. Everything happens in your browser; nothing is uploaded.</p></div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button id="t-make" role="tab" aria-selected="true" aria-controls="p-make" type="button">Songs → Timio</button>
+    <button id="t-dec" role="tab" aria-selected="false" aria-controls="p-dec" type="button">Timio → WAV</button>
+    <button id="t-lab" role="tab" aria-selected="false" aria-controls="p-lab" type="button">Label</button>
+    <button id="t-man" role="tab" aria-selected="false" aria-controls="p-man" type="button">Manual</button>
+  </div>
+</header>
+
+<style>
+main{max-width:980px;margin:0 auto;padding:22px 16px 40px}
+.panel{display:grid;gap:18px}
+[hidden]{display:none!important}
+.drop{border:3px dashed var(--line);border-radius:20px;background:var(--card);padding:28px 18px;text-align:center;display:grid;gap:10px;justify-items:center}
+.drop.over{border-color:var(--teal);background:light-dark(#eefaf9,#1c2c2e)}
+.drop h2{font-size:24px}
+.drop p{margin:0;color:var(--mut)}
+.pick{background:var(--coral);color:#fff}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.bar h2{font-size:24px}
+.go{background:var(--teal);color:#fff}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.msg{color:var(--mut);margin:0;min-height:1.5em}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+li.row{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+li.row .n{font-weight:600;overflow-wrap:anywhere}
+li.row .m{color:var(--mut);font-size:14px}
+li.row audio{grid-column:1/-1;width:100%;height:40px}
+li.row .err{color:var(--coral);grid-column:1/-1}
+.tag{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:light-dark(#fff1d6,#3a3020);color:var(--warn)}
+.empty{color:var(--mut);text-align:center;padding:10px;display:block}
+.side{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.target{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end}
+.target label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.target small{font-weight:400;color:var(--mut)}
+.prog{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--teal)}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+details summary{cursor:pointer;font-weight:600;min-height:28px}
+details .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:10px}
+details label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.info{color:var(--mut);font-size:14px;border-top:1px solid var(--line);padding-top:14px;margin-top:22px}
+.info p{margin:0 0 6px}
+</style>
+<main>
+<section id="p-make" class="panel" role="tabpanel" aria-labelledby="t-make">
+  <div class="target">
+    <label>Language folder
+      <select id="lang">
+        <option value="01">L01</option><option value="02">L02</option><option value="03" selected>L03</option><option value="04">L04</option>
+        <option value="05">L05</option><option value="06">L06</option><option value="07">L07</option><option value="08">L08</option>
+      </select>
+      <small>The folder for the language your Timio is set to.</small>
+    </label>
+    <label>Disc number
+      <input id="disc" type="number" min="0" max="99" value="24">
+      <small>The number in the file names, e.g. 24 for L0324…</small>
+    </label>
+    <div style="font-size:14px;color:var(--mut)">First file name will be:<br><strong id="example" style="color:var(--ink);font-size:16px">L0324S01.a18</strong></div>
+  </div>
+
+  <div class="drop" id="drop-make">
+    <svg aria-hidden="true" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--teal)"><path d="M9 18V5l11-2v13"/><path d="M9 9l11-2"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
+    <h2>Drop your songs here</h2>
+    <p>MP3, WAV, M4A, OGG or FLAC — up to 12 per disc</p>
+    <label class="btn pick">Choose songs<input id="f-make" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" multiple></label>
+  </div>
+
+  <details>
+    <summary>Sound settings</summary>
+    <div class="grid">
+      <label>Quality
+        <select id="br"><option value="32000" selected>32 kbps (best)</option><option value="24000">24 kbps</option><option value="16000">16 kbps (like the originals)</option></select>
+      </label>
+      <label>Volume
+        <select id="lufs"><option value="-23">Softer</option><option value="-20" selected>Normal</option><option value="-17">Louder</option></select>
+      </label>
+      <label>Silence at the start
+        <select id="trim"><option value="1" selected>Remove</option><option value="0">Keep</option></select>
+      </label>
+    </div>
+    <p style="color:var(--mut);font-size:14px;margin:10px 0 0">Default: 32 kbps, −20 LUFS, low bass and high treble filtered, limiter against crackling. Tested on a real Timio.</p>
+  </details>
+
+  <section aria-live="polite" style="display:grid;gap:12px">
+    <div class="bar">
+      <h2>Songs <span id="c-make"></span></h2>
+      <div class="side">
+        <button id="clear-make" class="ghost" type="button" disabled>Clear</button>
+        <button id="go-make" class="go" type="button" disabled>Convert</button>
+        <button id="save-make" class="go" type="button" disabled>Save (.zip)</button>
+      </div>
+    </div>
+    <div class="prog" aria-hidden="true"><i id="prog"></i></div>
+    <p class="msg" id="msg-make"></p>
+    <ul id="list-make"><li class="empty">No songs chosen yet. The list order sets disc locations 1 to 12; you can pick a different disc location for each song.</li></ul>
+  </section>
+</section>
+
+<section id="p-dec" class="panel" role="tabpanel" aria-labelledby="t-dec" hidden>
+  <div class="drop" id="drop-dec">
+    <svg aria-hidden="true" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--teal)"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>
+    <h2>Drop .a18 files here</h2>
+    <p>Timio files (with GENERALPLUS header) and plain .a18 files, 4.8–32 kbps</p>
+    <label class="btn pick">Choose files<input id="f-dec" type="file" accept=".a18" multiple></label>
+  </div>
+  <section aria-live="polite" style="display:grid;gap:12px">
+    <div class="bar">
+      <h2>Files <span id="c-dec"></span></h2>
+      <div class="side">
+        <button id="clear-dec" class="ghost" type="button" disabled>Clear</button>
+        <button id="save-dec" class="go" type="button" disabled>Save all (.zip of WAVs)</button>
+      </div>
+    </div>
+    <p class="msg" id="msg-dec"></p>
+    <ul id="list-dec"><li class="empty">No files chosen yet.</li></ul>
+  </section>
+</section>
+
+
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}}
+.lab .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px}
+.lab label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.lab input[type=text]{font:16px Inter,system-ui,sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.slots{display:grid;gap:8px}
+.slot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.slot b{font-size:14px}
+.slot .cur{display:flex;gap:10px;align-items:center;min-width:0}
+.slot .cur svg{flex:none;width:32px;height:32px;border-radius:50%;padding:5px;color:#fff}
+.slot .cur span{color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+#picker{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:10}
+#picker .box{background:var(--card);color:var(--ink);border-radius:18px;width:min(720px,100%);max-height:min(720px,92vh);display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:10px;padding:16px}
+#picker input{font:16px Inter,system-ui,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:34px;padding:0 12px;font-size:14px;background:transparent;border:2px solid var(--line);color:var(--ink);border-radius:99px}
+.chips button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.grid-ic{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;align-content:start}
+.grid-ic button{background:transparent;border:2px solid var(--line);border-radius:12px;min-height:64px;padding:4px;display:grid;justify-items:center;gap:2px;color:var(--ink)}
+.grid-ic button:hover{border-color:var(--teal)}
+.grid-ic svg{width:28px;height:28px}
+.grid-ic small{font-size:10px;line-height:1.1;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot .pic{background:transparent;color:var(--teal);border:2px solid var(--line);padding:0 12px;font-size:14px}
+.slot .pic input{position:absolute;width:1px;height:1px;opacity:0}
+.lab label.btn{display:inline-flex;font-size:16px}
+.slot label.btn{font-size:14px}
+#preview{width:100%;max-width:440px;aspect-ratio:1;display:block;margin:0 auto}
+.sticky{position:sticky;top:12px}
+@media(max-width:760px){.sticky{position:static}}
+</style>
+<section id="p-lab" class="panel" role="tabpanel" aria-labelledby="t-lab" hidden>
+  <div class="lab">
+    <div style="display:grid;gap:14px">
+      <div class="card">
+        <label>Title <input id="lab-title" type="text" value="My songs" maxlength="30"></label>
+        <label>Subtitle <input id="lab-sub" type="text" value="12 songs" maxlength="40"></label>
+        <label>Style
+          <select id="lab-style"><option value="candy" selected>Candy (coloured circles)</option><option value="pastel">Pastel (coloured sections)</option><option value="colour">Colouring page (black and white)</option></select>
+        </label>
+        <div style="display:grid;gap:4px">
+          <strong style="font-size:14px">Background picture</strong>
+          <div class="side" style="justify-content:flex-start">
+            <label class="btn pick" id="bg-pick" style="display:inline-flex">Upload background<input id="lab-bg" type="file" accept="image/*"></label>
+            <button id="bg-clear" class="ghost" type="button" hidden>Remove background</button>
+          </div>
+          <span style="color:var(--mut);font-size:14px">Fills the whole disc shape (cropped to fit). The icons stay on top.</span>
+        </div>
+      </div>
+      <div class="card">
+        <strong>Disc locations</strong>
+        <span style="color:var(--mut);font-size:14px;margin-top:-8px">Location 1 is at one o'clock, 12 at the top, like a clock. Choose from 2,000+ icons or use your own picture.</span>
+        <div class="slots" id="slots"></div>
+      </div>
+    </div>
+    <div class="card sticky">
+      <canvas id="preview" width="880" height="880" role="img" aria-label="Preview of the disc label"></canvas>
+      <div class="side" style="justify-content:center">
+        <button id="lab-blank" class="ghost" type="button">Blank template (PDF)</button>
+        <button id="lab-save" class="go" type="button">Save label (PDF)</button>
+      </div>
+      <p class="msg" id="msg-lab" style="text-align:center"></p>
+      <p style="color:var(--mut);font-size:14px;margin:0">The PDF is A4 with the label at true size (114 mm, the Timio disc shape). Print at 100% / actual size and check the 5 cm line.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.man{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px clamp(16px,3vw,28px);max-width:820px}
+.man h2{font-size:26px;margin:22px 0 8px}
+.man h2:first-child{margin-top:0}
+.man ol{padding-left:22px;margin:0;display:grid;gap:10px}
+.man ul{padding-left:20px;margin:6px 0 0;display:grid;gap:4px}
+.man p{margin:6px 0}
+.man code{background:light-dark(#f4efe6,#2a3136);padding:1px 6px;border-radius:6px;font-size:15px}
+.man .note{background:light-dark(#fff1d6,#3a3020);border-radius:12px;padding:10px 14px;margin-top:10px}
+</style>
+<section id="p-man" class="panel" role="tabpanel" aria-labelledby="t-man" hidden>
+<article class="man">
+  <h2>How it works</h2>
+  <p>A Timio disc doesn't hold any sound. All audio is on the SD card inside the player, and the disc only tells the player which set of files to play. To put your own songs on a disc, you replace that disc's audio files on the SD card. The original disc then plays your songs.</p>
+  <div class="note"><strong>Always work on a copy.</strong> Copy the whole SD card to your computer first, and keep that backup safe. Then you can always put the original sounds back.</div>
+
+  <h2>1. Find your language folder</h2>
+  <ol>
+    <li>Take the SD card out of the player (it's in the battery compartment) and open it on your computer.</li>
+    <li>The card has folders <code>L00</code> to <code>L08</code>. <code>L00</code> holds shared sounds, and <code>L01</code>–<code>L08</code> are the languages.</li>
+    <li>The language numbers depend on the languages chosen when your card was made, so check your own card: on the <strong>Timio → WAV</strong> tab, open <code>L00/L0000L01.a18</code> to <code>L0000L08.a18</code>. Each one says the name of a language. File <code>L0000L03</code> saying "Dutch" means folder <code>L03</code> is Dutch.</li>
+  </ol>
+
+  <h2>2. Find the disc number</h2>
+  <ol>
+    <li>File names look like <code>L0324S05.a18</code>: language <code>03</code>, disc <code>24</code>, disc location <code>S05</code>.</li>
+    <li>Each disc has <code>S01</code>–<code>S12</code> for the 12 locations, clockwise like a clock: 1 at one o'clock, 12 at the top. <code>S00</code> seems to be the disc title you hear when you put the disc on. <code>Q</code> files appear to be quiz questions, and disc <code>00</code> holds system sounds.</li>
+    <li>To find which number belongs to a disc, listen to a few <code>S00</code> or <code>S01</code> files on the <strong>Timio → WAV</strong> tab, or replace one file with a test sound and see which disc plays it.</li>
+  </ol>
+
+  <h2>3. Convert your songs</h2>
+  <ol>
+    <li>Open the <strong>Songs → Timio</strong> tab and choose your language folder and disc number.</li>
+    <li>Add up to 12 songs (MP3, WAV, M4A, OGG or FLAC). They're sorted by file name onto disc locations 1–12; you can change the location per song.</li>
+    <li>Click <strong>Convert</strong>, listen to the results (this is how the Timio will sound), then click <strong>Save (.zip)</strong>.</li>
+  </ol>
+  <p>The default settings work well: 32 kbps, the quiet start removed, even volume, and protection against crackling. Under <em>Sound settings</em> you can choose softer or louder, or keep the quiet start.</p>
+
+  <h2>4. Copy the files to the SD card</h2>
+  <ol>
+    <li>Unzip the ZIP. It contains a folder named after your language, e.g. <code>L03</code>.</li>
+    <li>Copy the files into the same folder on the SD card, and choose <em>replace</em> when asked.</li>
+    <li>Put the card back, place the disc on the player and tap the locations to test.</li>
+  </ol>
+
+  <h2>5. Make a label</h2>
+  <ol>
+    <li>Open the <strong>Label</strong> tab. Enter a title and pick a style. For each location, click <em>Change icon</em> and search the 2,000+ icons (in English, e.g. dog, boat, star), or use your own picture. You can also upload a background picture.</li>
+    <li>Click <strong>Save label (PDF)</strong> and print at <strong>100% / actual size</strong>, not "fit to page". Check that the line at the bottom measures exactly 5 cm.</li>
+    <li>Cut along the dashed line and stick the label on the disc, with location 12 at the top. Sticker paper works best. <strong>Blank template (PDF)</strong> gives an empty one to draw on.</li>
+  </ol>
+
+  <h2>Good to know</h2>
+  <ul>
+    <li>You can't make new disc numbers: the disc's NFC tag is protected. Reuse an existing disc, or buy a spare one.</li>
+    <li>Crackling or too loud? Choose <em>Softer</em> under Sound settings and convert again.</li>
+    <li>To restore a disc, copy the original files from your backup back onto the card.</li>
+    <li>Everything runs in your browser, and nothing is uploaded. Save this page as a file on your computer to use it offline.</li>
+  </ul>
+</article>
+</section>
+
+<div id="picker" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="pick-title">
+    <div class="bar"><h2 id="pick-title" style="font-size:22px">Choose an icon</h2><button id="pick-close" class="ghost" type="button">Close</button></div>
+    <input id="pick-q" type="search" placeholder="Search icons, e.g. dog, boat, star, music" aria-label="Search icons" autocomplete="off">
+    <div class="chips" id="pick-chips" aria-label="Categories"></div>
+    <div class="grid-ic" id="pick-grid"></div>
+    <div class="bar"><span id="pick-n" style="color:var(--mut);font-size:14px"></span><button id="pick-none" class="ghost" type="button">No icon</button></div>
+  </div>
+</div>
+
+<section class="info">
+  <p>Copy the files from the ZIP onto a copy of the SD card, into your language folder (e.g. <strong>L03</strong>), replacing the original files with the same names. Keep the originals safe.</p>
+  <p>Tip: save this page as a file on your computer and double-click it to open. It then works without internet.</p>
+  <p>The A1800 codec is a JavaScript port of the open-source John-K/a1800_codec (Apache-2.0) and gives exactly the same output. Label icons: <a href="https://lucide.dev">Lucide</a>.</p>
+  <details style="padding:0;border:0;background:transparent"><summary style="font-weight:500">Icon license (ISC)</summary>
+  <p style="white-space:pre-line">ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.</p></details>
+</section>
+</main>
+
+<script>
+/*__TABLES__*/
+</script>
+<script>
+/*__DECODER__*/
+</script>
+<script>
+/*__PROCESS__*/
+</script>
+<script>
+/*__LABEL__*/
+</script>
+<script>
+{
+  A18.init(TABLES);
+  const $ = (id) => document.getElementById(id);
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  let downloads = null, inClaude = false;
+  if (window.claude && claude.use) {
+    inClaude = true;
+    claude.use('downloads').then((d) => { downloads = d; renderMake(); renderDec(); }).catch(() => {});
+  }
+  const canSave = () => !inClaude || !!downloads;
+
+  // ---- tabs ----
+  const TABS = [['t-make', 'p-make'], ['t-dec', 'p-dec'], ['t-lab', 'p-lab'], ['t-man', 'p-man']];
+  for (const [t, p] of TABS) {
+    $(t).addEventListener('click', () => {
+      for (const [t2, p2] of TABS) { $(t2).setAttribute('aria-selected', t2 === t); $(p2).hidden = p2 !== p; }
+      if (p === 'p-lab') drawPreview();
+    });
+  }
+
+  // ---- ZIP writer (store) ----
+  const crcT = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  function makeZip(files) {
+    const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+    const D = new Date(), dt = ((D.getFullYear() - 1980) << 9) | ((D.getMonth() + 1) << 5) | D.getDate(), tm = (D.getHours() << 11) | (D.getMinutes() << 5) | (D.getSeconds() >> 1);
+    for (const f of files) {
+      const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, tm, true); h.setUint16(12, dt, true);
+      h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true); h.setUint16(26, nm.length, true);
+      parts.push(new Uint8Array(h.buffer), nm, f.data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(12, tm, true); c.setUint16(14, dt, true);
+      c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+      central.push(new Uint8Array(c.buffer), nm);
+      off += 30 + nm.length + sz;
+    }
+    const cs = central.reduce((a, b) => a + b.length, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+    e.setUint32(12, cs, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: 'application/zip' });
+  }
+  async function saveZip(files, name, msgEl) {
+    const blob = makeZip(files);
+    if (downloads) {
+      try { await downloads.save({ filename: name, data: blob }); msgEl.textContent = 'ZIP saved.'; }
+      catch (e) { msgEl.textContent = e && e.code === 'declined' ? 'Saving cancelled.' : 'Saving failed (' + (e && e.code || 'unknown') + ').'; }
+    } else if (!inClaude) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+      msgEl.textContent = 'ZIP saved.';
+    }
+  }
+  async function saveFile(blob, name, msgEl, okText) {
+    if (downloads) {
+      try { await downloads.save({ filename: name, data: blob }); msgEl.textContent = okText; }
+      catch (e) { msgEl.textContent = e && e.code === 'declined' ? 'Saving cancelled.' : 'Saving failed (' + (e && e.code || 'unknown') + ').'; }
+    } else if (!inClaude) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+      msgEl.textContent = okText;
+    } else msgEl.textContent = 'Saving is not available here; save this page as a file on your computer to use it.';
+  }
+  const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  function dropzone(id, input, cb) {
+    const D = $(id);
+    for (const ev of ['dragenter', 'dragover']) D.addEventListener(ev, (e) => { e.preventDefault(); D.classList.add('over'); });
+    for (const ev of ['dragleave', 'drop']) D.addEventListener(ev, (e) => { e.preventDefault(); D.classList.remove('over'); });
+    D.addEventListener('drop', (e) => cb(e.dataTransfer.files));
+    $(input).addEventListener('change', (e) => { cb(e.target.files); e.target.value = ''; });
+  }
+  addEventListener('dragover', (e) => e.preventDefault()); addEventListener('drop', (e) => e.preventDefault());
+
+  // ================= Songs → Timio =================
+  const songs = []; // {file, name, slot, status, frames, url, sec, info, err}
+  let busy = false;
+  const pad = (n) => String(n).padStart(2, '0');
+  const discNo = () => Math.max(0, Math.min(99, parseInt($('disc').value || '0', 10) || 0));
+  const fname = (slot) => 'L' + $('lang').value + pad(discNo()) + 'S' + pad(slot) + '.a18';
+  function updateExample() { $('example').textContent = fname(songs[0]?.slot ?? 1); }
+  function renderMake() {
+    updateExample();
+    $('c-make').textContent = songs.length ? '(' + songs.length + ')' : '';
+    const done = songs.filter((s) => s.frames);
+    const slots = songs.map((s) => s.slot), dup = new Set(slots.filter((s, i) => slots.indexOf(s) !== i));
+    $('go-make').disabled = busy || !songs.length;
+    $('clear-make').disabled = busy || !songs.length;
+    $('save-make').disabled = busy || !done.length || !canSave() || dup.size > 0;
+    const L = $('list-make'); L.textContent = '';
+    if (!songs.length) { L.append(el('li', 'empty', 'No songs chosen yet. The list order sets disc locations 1 to 12; you can pick a different disc location for each song.')); return; }
+    songs.forEach((s, idx) => {
+      const li = el('li', 'row'), a = el('div');
+      a.append(el('div', 'n', s.name));
+      a.append(el('div', 'm', s.err ? 'Failed' : s.frames ? '→ ' + fname(s.slot) + ' · ' + fmt(s.sec) + ' · ' + s.info : s.status || 'Ready to convert'));
+      li.append(a);
+      const side = el('div', 'side');
+      if (dup.has(s.slot)) side.append(el('span', 'tag', 'Same disc location twice'));
+      const lab = el('label'); lab.style.cssText = 'display:flex;gap:6px;align-items:center;font-size:14px';
+      lab.append('Disc location');
+      const sel = el('select'); sel.id = 'slot-' + idx; sel.disabled = busy;
+      for (let k = 0; k <= 12; k++) { const o = el('option', null, k === 0 ? '0 (title)' : String(k)); o.value = k; if (k === s.slot) o.selected = true; sel.append(o); }
+      sel.addEventListener('change', () => { s.slot = +sel.value; renderMake(); });
+      lab.append(sel); side.append(lab);
+      const rm = el('button', 'ghost', '✕'); rm.setAttribute('aria-label', 'Remove ' + s.name); rm.disabled = busy; rm.style.padding = '0 14px';
+      rm.addEventListener('click', () => { if (s.url) URL.revokeObjectURL(s.url); songs.splice(idx, 1); renderMake(); });
+      side.append(rm);
+      li.append(side);
+      if (s.url) { const au = el('audio'); au.controls = true; au.preload = 'none'; au.src = s.url; li.append(au); }
+      if (s.err) li.append(el('div', 'err', s.err));
+      L.append(li);
+    });
+    if (dup.size) $('msg-make').textContent = 'Two songs share the same disc location; choose a different one for each.';
+  }
+  function addSongs(list) {
+    const fs = [...list].filter((f) => /\.(mp3|wav|m4a|aac|ogg|oga|flac|opus|webm)$/i.test(f.name) || (f.type || '').startsWith('audio/'));
+    if (!fs.length) { $('msg-make').textContent = 'No audio files found in your selection.'; return; }
+    fs.sort((a, b) => a.name.localeCompare(b.name, 'nl', { numeric: true }));
+    const used = new Set(songs.map((s) => s.slot));
+    for (const f of fs) {
+      let slot = 1; while (used.has(slot) && slot < 12) slot++;
+      used.add(slot);
+      songs.push({ file: f, name: f.name, slot });
+    }
+    $('msg-make').textContent = songs.length > 12 ? 'Note: a disc only has 12 disc locations.' : '';
+    renderMake();
+  }
+  async function toMono16k(file) {
+    const buf = await file.arrayBuffer();
+    const Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const ctx = new Ctx(1, 1, 16000);
+    let ab = await new Promise((res, rej) => { const p = ctx.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
+    if (ab.sampleRate !== 16000) { // some browsers keep the file's rate: resample by rendering
+      const r = new Ctx(ab.numberOfChannels, Math.ceil(ab.duration * 16000), 16000), src = r.createBufferSource();
+      src.buffer = ab; src.connect(r.destination); src.start(); ab = await r.startRendering();
+    }
+    const n = ab.length, out = new Float32Array(n);
+    for (let c = 0; c < ab.numberOfChannels; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) out[i] += d[i] / ab.numberOfChannels; }
+    return out;
+  }
+  async function convertAll() {
+    busy = true; renderMake();
+    const br = +$('br').value, lufs = +$('lufs').value, trim = $('trim').value === '1';
+    let n = 0;
+    for (const s of songs) {
+      n++;
+      if (s.frames && s.br === br && s.lufs === lufs && s.trim === trim) { $('prog').style.width = (100 * n / songs.length) + '%'; continue; }
+      s.err = null; s.frames = null; if (s.url) { URL.revokeObjectURL(s.url); s.url = null; }
+      try {
+        s.status = 'Reading…'; renderMake(); await tick();
+        const x = await toMono16k(s.file);
+        s.status = 'Converting…'; renderMake(); await tick();
+        const prep = TimioProc.prepare(x, { lufs, trim });
+        await tick();
+        const enc = TimioProc.encodeClean(A18, prep.pcm, br);
+        s.frames = enc.frames; s.br = br; s.lufs = lufs; s.trim = trim;
+        const back = A18.decodeFrames(enc.frames, br);
+        s.sec = back.length / 16000;
+        s.info = br / 1000 + ' kbps' + (enc.remaining ? ' · note: slight crackle still possible' : '');
+        s.url = URL.createObjectURL(new Blob([A18.toWav(back, 16000)], { type: 'audio/wav' }));
+      } catch (e) { s.err = 'Could not convert this file: ' + (e && e.message || e); }
+      $('prog').style.width = (100 * n / songs.length) + '%';
+      renderMake(); await tick();
+    }
+    busy = false;
+    const ok = songs.filter((s) => s.frames).length;
+    $('msg-make').textContent = ok + ' of ' + songs.length + ' songs converted. Listen below to how the Timio will play them, then save.';
+    renderMake();
+  }
+  dropzone('drop-make', 'f-make', addSongs);
+  $('go-make').addEventListener('click', convertAll);
+  $('lang').addEventListener('change', renderMake);
+  $('disc').addEventListener('input', renderMake);
+  $('clear-make').addEventListener('click', () => { for (const s of songs) if (s.url) URL.revokeObjectURL(s.url); songs.length = 0; $('prog').style.width = '0'; $('msg-make').textContent = ''; renderMake(); });
+  $('save-make').addEventListener('click', () => {
+    const files = songs.filter((s) => s.frames).map((s) => ({ name: 'L' + $('lang').value + '/' + fname(s.slot), data: A18.timioFile(s.frames, s.br) }));
+    saveZip(files, 'Timio L' + $('lang').value + ' disc ' + pad(discNo()) + '.zip', $('msg-make'));
+  });
+
+  // ================= Timio → WAV =================
+  const items = [];
+  function renderDec() {
+    $('c-dec').textContent = items.length ? '(' + items.length + ')' : '';
+    $('save-dec').disabled = !items.some((i) => i.wav) || !canSave();
+    $('clear-dec').disabled = !items.length;
+    const L = $('list-dec'); L.textContent = '';
+    if (!items.length) { L.append(el('li', 'empty', 'No files chosen yet.')); return; }
+    for (const it of items) {
+      const li = el('li', 'row'), a = el('div');
+      a.append(el('div', 'n', it.name), el('div', 'm', it.wav ? fmt(it.sec) + ' · ' + it.bitrate / 1000 + ' kbps' : it.err ? 'Could not be decoded' : 'Working…'));
+      li.append(a);
+      const side = el('div', 'side');
+      if (it.timio) side.append(el('span', 'tag', 'Timio'));
+      if (it.wav && !inClaude) { const d = el('a', null, 'Save WAV'); d.href = it.url; d.download = it.wavName; d.style.cssText = 'font-weight:600;color:var(--teal)'; side.append(d); }
+      li.append(side);
+      if (it.wav) { const au = el('audio'); au.controls = true; au.preload = 'none'; au.src = it.url; li.append(au); }
+      if (it.err) li.append(el('div', 'err', it.err));
+      L.append(li);
+    }
+  }
+  async function addA18(list) {
+    const fs = [...list].filter((f) => /\.a18$/i.test(f.name));
+    if (!fs.length) { $('msg-dec').textContent = 'No .a18 files found in your selection.'; return; }
+    $('msg-dec').textContent = '';
+    for (const f of fs) {
+      const it = { name: f.name, wavName: f.name.replace(/\.a18$/i, '') + '.wav' };
+      items.push(it); renderDec(); await tick();
+      try {
+        const res = A18.decodeFile(new Uint8Array(await f.arrayBuffer()));
+        it.wav = A18.toWav(res.samples, res.sampleRate);
+        it.url = URL.createObjectURL(new Blob([it.wav], { type: 'audio/wav' }));
+        it.sec = res.samples.length / res.sampleRate; it.bitrate = res.bitrate; it.timio = res.timio;
+      } catch (e) { it.err = String(e.message || e); }
+      renderDec();
+    }
+    $('msg-dec').textContent = items.filter((i) => i.wav).length + ' of ' + items.length + ' files ready.';
+  }
+  dropzone('drop-dec', 'f-dec', addA18);
+  $('clear-dec').addEventListener('click', () => { for (const i of items) if (i.url) URL.revokeObjectURL(i.url); items.length = 0; $('msg-dec').textContent = ''; renderDec(); });
+  $('save-dec').addEventListener('click', () => {
+    const used = new Set(), files = [];
+    for (const i of items) if (i.wav) { let n = i.wavName, k = 2; while (used.has(n)) n = i.wavName.replace(/\.wav$/, ' (' + k++ + ').wav'); used.add(n); files.push({ name: n, data: i.wav }); }
+    saveZip(files, 'Timio decoded.zip', $('msg-dec'));
+  });
+
+
+  // ================= Label =================
+  const ICONS = TimioLabel.ICONS();
+  const DEF = ['eighth-notes', 'star', 'heart', 'sun', 'moon', 'cloud-rain', 'fish', 'bird', 'car', 'house', 'flower', 'sailboat'];
+  const slots = DEF.map((icon) => ({ icon, img: null }));
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function iconSvg(name, color) {
+    const s = document.createElementNS(SVGNS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+    s.setAttribute('fill', 'none'); s.setAttribute('stroke', color || 'currentColor'); s.setAttribute('stroke-width', '2');
+    s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round');
+    for (const part of (LABEL_ICONS[name] || '').split('|')) { if (!part) continue; const p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', part); s.append(p); }
+    return s;
+  }
+  const nice = (n) => n ? n.replace(/-/g, ' ') : 'no icon';
+  function buildSlots() {
+    const box = $('slots'); box.textContent = '';
+    slots.forEach((s, i) => {
+      const row = el('div', 'slot');
+      const cur = el('div', 'cur');
+      const sv = iconSvg(s.icon); sv.style.background = TimioLabel.PAL[i];
+      const txt = el('div'); txt.append(el('b', null, 'Location ' + (i + 1)), el('br'), el('span', null, s.img ? 'own picture' : nice(s.icon)));
+      cur.append(sv, txt); row.append(cur);
+      if (s.img) {
+        const rm = el('button', 'pic', 'Remove picture'); rm.type = 'button';
+        rm.addEventListener('click', () => { s.img = null; buildSlots(); drawPreview(); });
+        row.append(rm);
+      } else {
+        const ch = el('button', 'pic', 'Change icon'); ch.type = 'button'; ch.id = 'lab-icon-' + (i + 1);
+        ch.addEventListener('click', () => openPicker(i, ch));
+        row.append(ch);
+      }
+      const lab = el('label', 'btn pic'); lab.append(s.img ? 'Other picture' : 'Own picture');
+      const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('aria-label', 'Own picture for disc location ' + (i + 1));
+      inp.addEventListener('change', () => {
+        const f = inp.files[0]; if (!f) return;
+        const img = new Image(); img.onload = () => { s.img = img; buildSlots(); drawPreview(); };
+        img.onerror = () => { $('msg-lab').textContent = 'That picture could not be opened.'; };
+        img.src = URL.createObjectURL(f);
+      });
+      lab.append(inp); row.append(lab);
+      box.append(row);
+    });
+  }
+  // ---- icon picker ----
+  const CATS = [['', 'All'], ['animals', 'Animals'], ['nature', 'Nature'], ['weather', 'Weather'], ['transportation', 'Transport'], ['food-beverage', 'Food'], ['home', 'Home'], ['people', 'People'], ['emoji', 'Faces'], ['multimedia', 'Music & media'], ['sports', 'Sports'], ['gaming', 'Games'], ['shapes', 'Shapes']];
+  let pickSlot = 0, pickCat = 'animals', pickBack = null;
+  function renderPicker() {
+    const q = $('pick-q').value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
+    let list = ICONS.filter((n) => {
+      const hay = n + ' ' + (ICON_TAGS[n] || '');
+      if (pickCat && !q && !(' ' + hay + ' ').includes(' ' + pickCat + ' ')) return false;
+      return words.every((w) => hay.includes(w));
+    });
+    if (q) list.sort((a, b) => (b.startsWith(q) - a.startsWith(q)) || (b.includes(q) - a.includes(q)) || a.localeCompare(b));
+    const g = $('pick-grid'); g.textContent = '';
+    for (const n of list.slice(0, 240)) {
+      const b = el('button'); b.type = 'button'; b.title = nice(n); b.setAttribute('aria-label', nice(n));
+      b.append(iconSvg(n), el('small', null, nice(n)));
+      b.addEventListener('click', () => { slots[pickSlot].icon = n; slots[pickSlot].img = null; closePicker(); buildSlots(); drawPreview(); });
+      g.append(b);
+    }
+    $('pick-n').textContent = list.length ? (list.length > 240 ? 'Showing 240 of ' + list.length + ' — type to narrow down' : list.length + ' icons') : 'No icons found. Try another word, in English (e.g. dog, boat, star).';
+    for (const c of $('pick-chips').children) c.setAttribute('aria-pressed', !q && c.dataset.cat === pickCat);
+  }
+  function openPicker(i, back) {
+    pickSlot = i; pickBack = back; $('pick-title').textContent = 'Choose an icon for location ' + (i + 1);
+    $('pick-q').value = ''; $('picker').hidden = false; renderPicker(); $('pick-q').focus();
+  }
+  function closePicker() { $('picker').hidden = true; if (pickBack && document.contains(pickBack)) pickBack.focus(); else { const b = $('lab-icon-' + (pickSlot + 1)); if (b) b.focus(); } }
+  for (const [c, label] of CATS) {
+    const b = el('button', null, label); b.type = 'button'; b.dataset.cat = c;
+    b.addEventListener('click', () => { pickCat = c; $('pick-q').value = ''; renderPicker(); });
+    $('pick-chips').append(b);
+  }
+  $('pick-q').addEventListener('input', renderPicker);
+  $('pick-none').addEventListener('click', () => { slots[pickSlot].icon = ''; slots[pickSlot].img = null; closePicker(); buildSlots(); drawPreview(); });
+  $('pick-close').addEventListener('click', closePicker);
+  $('picker').addEventListener('click', (e) => { if (e.target.id === 'picker') closePicker(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('picker').hidden) closePicker(); });
+  let bgImg = null;
+  $('lab-bg').addEventListener('change', (e) => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const img = new Image();
+    img.onload = () => { bgImg = img; $('bg-clear').hidden = false; $('msg-lab').textContent = ''; drawPreview(); };
+    img.onerror = () => { $('msg-lab').textContent = 'That picture could not be opened.'; };
+    img.src = URL.createObjectURL(f);
+  });
+  $('bg-clear').addEventListener('click', () => { bgImg = null; $('bg-clear').hidden = true; drawPreview(); });
+  const labCfg = (style) => ({ style: style || $('lab-style').value, title: $('lab-title').value, subtitle: $('lab-sub').value, slots, bg: bgImg });
+  function drawPreview() {
+    const cv = $('preview'), ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    TimioLabel.draw(ctx, labCfg(), cv.width / TimioLabel.DISC_MM);
+  }
+  for (const id of ['lab-title', 'lab-sub', 'lab-style']) $(id).addEventListener('input', drawPreview);
+  $('lab-style').addEventListener('change', drawPreview);
+  $('lab-save').addEventListener('click', async () => {
+    $('msg-lab').textContent = 'Making PDF…';
+    const title = $('lab-title').value.trim() || 'label';
+    const pdf = await TimioLabel.labelPdf(labCfg(), 'Timio label - ' + title);
+    saveFile(pdf, 'Timio label ' + title.replace(/[^\w\s-]/g, '').trim() + '.pdf', $('msg-lab'), 'Label saved.');
+  });
+  $('lab-blank').addEventListener('click', async () => {
+    $('msg-lab').textContent = 'Making PDF…';
+    const pdf = await TimioLabel.labelPdf({ style: 'blank', slots: [] }, 'Timio label - blank template');
+    saveFile(pdf, 'Timio label blank template.pdf', $('msg-lab'), 'Template saved.');
+  });
+  buildSlots();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawPreview);
+  drawPreview();
+
+  renderMake(); renderDec();
+}
+</script>
+</body>
+</html>
