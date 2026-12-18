@@ -34,32 +34,16 @@
     ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h); ctx.restore();
   }
 
-  // ---- small Timio Tools logo (one-colour version, light grey) in the bottom-right corner, where Timio puts its own logo ----
+  // ---- small "Timio Tools" text in light grey in the bottom-right corner, where Timio puts its own logo ----
   const BRAND_GREY = '#C3C3CB';
   function brandMark(ctx, cfg, C, mm) {
     if (cfg.brand === false) return;
-    // stacked: the mark centred above the words; "above" points to the middle of the disc
-    const g = BRAND_GREY, m = 7 * mm, fs = 2.8 * mm, k = m / 126;
-    const markR = 51.6 * mm, textR = 57.3 * mm; // distances from the centre along the corner diagonal
     ctx.save();
     ctx.translate(C, C);
-    ctx.rotate(-Math.PI / 4); // local +y now points out to the bottom-right corner
-    // the mark: disc outline, 12 dots, centre with a note, badge with a wrench
-    ctx.save(); ctx.translate(0, markR);
-    ctx.beginPath();
-    for (let i = 0; i <= 120; i++) { const t = i * Math.PI / 60, rr = 57 * k * prof(t), px = rr * Math.sin(t), py = -rr * Math.cos(t); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-    ctx.closePath(); ctx.lineWidth = 3.4 * k; ctx.strokeStyle = g; ctx.stroke();
-    ctx.fillStyle = g;
-    for (let n = 1; n <= 12; n++) { const [px, py] = pos(0, 44.45 * k, n); ctx.beginPath(); ctx.arc(px, py, 8.6 * k, 0, 2 * Math.PI); ctx.fill(); }
-    ctx.beginPath(); ctx.arc(0, 0, 25 * k, 0, 2 * Math.PI); ctx.fill();
-    const sub = (d, tx, ty, sc, w) => { ctx.save(); ctx.translate(tx * k, ty * k); ctx.scale(sc * k, sc * k); ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (const part of d.split('|')) ctx.stroke(new Path2D(part)); ctx.restore(); };
-    if (LABEL_ICONS['eighth-notes']) sub(LABEL_ICONS['eighth-notes'], -16, -17, 1.3, 2.2);
-    ctx.beginPath(); ctx.arc(17 * k, 17 * k, 11.5 * k, 0, 2 * Math.PI); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2.5 * k; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
-    if (LABEL_ICONS.wrench) sub(LABEL_ICONS.wrench, 9.5, 9.5, 0.62, 3);
-    ctx.restore();
-    ctx.font = '600 ' + fs + 'px Fredoka, Inter, system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = g;
-    ctx.fillText('Timio Tools', 0, textR);
+    ctx.rotate(-Math.PI / 4); // local +y points out to the bottom-right corner; the text reads up to the right
+    ctx.font = '600 ' + 3 * mm + 'px Fredoka, Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = BRAND_GREY;
+    ctx.fillText('Timio Tools', 0, 56 * mm);
     ctx.restore();
   }
 
