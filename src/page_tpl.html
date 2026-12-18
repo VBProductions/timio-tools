@@ -203,11 +203,14 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
 .lab label{display:grid;gap:4px;font-weight:600;font-size:14px}
 .lab input[type=text]{font:16px Inter,system-ui,sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
 .slots{display:grid;gap:8px}
-.slot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.slot{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.slot .pic{white-space:nowrap;padding:0 12px}
+@media(max-width:560px){.slot{grid-template-columns:1fr 1fr;padding-bottom:6px;border-bottom:1px solid var(--line)}.slot .cur{grid-column:1/-1}.slot .pic{justify-content:center}}
 .slot b{font-size:14px}
 .slot .cur{display:flex;gap:10px;align-items:center;min-width:0}
 .slot .cur svg{flex:none;width:32px;height:32px;border-radius:50%;padding:5px;color:#fff}
 .slot .cur span{color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.slot .cur span.song{color:var(--ink);font-size:14px;font-weight:500}
 #picker{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:10}
 #picker .box{background:var(--card);color:var(--ink);border-radius:18px;width:min(720px,100%);max-height:min(720px,92vh);display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:10px;padding:16px}
 #picker input{font:16px Inter,system-ui,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -247,7 +250,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
       </div>
       <div class="card">
         <strong>Disc locations</strong>
-        <span style="color:var(--mut);font-size:14px;margin-top:-8px">Location 1 is at one o'clock, 12 at the top, like a clock. Choose from 2,000+ icons or use your own picture.</span>
+        <span style="color:var(--mut);font-size:14px;margin-top:-8px">Location 1 is at one o'clock, 12 at the top, like a clock. Choose from 2,000+ icons or use your own picture. Songs you added on the Songs → Timio tab show under their location.</span>
         <div class="slots" id="slots"></div>
       </div>
     </div>
@@ -467,6 +470,37 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   }
   const baseName = (path) => path.split('/').pop();
 
+  // ---- song title from the file's tags (ID3v2/ID3v1 in MP3); falls back to the file name
+  async function readTitle(file) {
+    try {
+      const head = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+      if (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) { // "ID3"
+        const ver = head[3], size = ((head[6] & 127) << 21) | ((head[7] & 127) << 14) | ((head[8] & 127) << 7) | (head[9] & 127);
+        const b = new Uint8Array(await file.slice(10, 10 + Math.min(size, 1 << 20)).arrayBuffer());
+        let i = 0;
+        if (ver >= 3 && (head[5] & 0x40)) i += ver === 4 ? ((b[0] & 127) << 21 | (b[1] & 127) << 14 | (b[2] & 127) << 7 | (b[3] & 127)) : 4 + (b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]);
+        const idLen = ver === 2 ? 3 : 4, hLen = ver === 2 ? 6 : 10;
+        while (i + hLen < b.length) {
+          const id = String.fromCharCode(...b.subarray(i, i + idLen));
+          if (!/^[A-Z0-9]+$/.test(id)) break;
+          const sz = ver === 2 ? (b[i + 3] << 16 | b[i + 4] << 8 | b[i + 5]) : ver === 4 ? ((b[i + 4] & 127) << 21 | (b[i + 5] & 127) << 14 | (b[i + 6] & 127) << 7 | (b[i + 7] & 127)) : (b[i + 4] << 24 | b[i + 5] << 16 | b[i + 6] << 8 | b[i + 7]) >>> 0;
+          if (id === 'TIT2' || id === 'TT2') {
+            const d = b.subarray(i + hLen, i + hLen + sz), enc = d[0], body = d.subarray(1);
+            const s = new TextDecoder(enc === 0 ? 'latin1' : enc === 3 ? 'utf-8' : enc === 2 ? 'utf-16be' : (body[0] === 0xfe ? 'utf-16be' : 'utf-16le')).decode(body).replace(/^\ufeff/, '').replace(/\0.*$/s, '').trim();
+            if (s) return s;
+          }
+          i += hLen + sz;
+        }
+      }
+      if (file.size > 128) {
+        const tail = new Uint8Array(await file.slice(file.size - 128).arrayBuffer());
+        if (tail[0] === 0x54 && tail[1] === 0x41 && tail[2] === 0x47) { const s = new TextDecoder('latin1').decode(tail.subarray(3, 33)).replace(/\0.*$/s, '').trim(); if (s) return s; }
+      }
+    } catch (e) { /* no tags: use the file name */ }
+    return '';
+  }
+  const fileTitle = (name) => { const b = name.replace(/\.[^.]+$/, ''); return /^L\d{4}[SQ]\d\d$/i.test(b) ? '' : b.replace(/^\d+[\s._-]+/, ''); };
+
   // ================= Songs → Timio =================
   const songs = []; // {file, name, key ('S00' title, 'S01'-'S12' songs, 'Q01'-'Q12' quiz), status, frames, url, sec, info, err}
   let busy = false, recording = null;
@@ -496,6 +530,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   function updateExample() { $('example').textContent = fname(songs[0]?.key ?? 'S01'); }
   function renderMake() {
     updateExample();
+    try { buildSlots(); } catch (e) { /* label tab not set up yet */ }
     { const used = new Set(songs.map((s) => s.key)); const cur = $('tts-key').value; keySelect($('tts-key'), cur && !used.has(cur) ? cur : (!used.has('S00') ? 'S00' : KEYS.slice(13).find((k) => !used.has(k)) || 'Q01')); }
     if (!recording) { const used = new Set(songs.map((s) => s.key)); const cur = $('rec-key').value; keySelect($('rec-key'), cur && !used.has(cur) ? cur : (!used.has('S00') ? 'S00' : KEYS.slice(13).find((k) => !used.has(k)) || 'S00')); }
     $('c-make').textContent = songs.length ? '(' + songs.length + ')' : '';
@@ -508,7 +543,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     if (!songs.length) { L.append(el('li', 'empty', 'No files chosen yet. Songs go to disc locations 1 to 12 in file-name order. Files with title, S00, Q01 or quiz 1 in the name go to the disc title or quiz questions. You can change where each file plays.')); return; }
     songs.forEach((s, idx) => {
       const li = el('li', 'row'), a = el('div');
-      a.append(el('div', 'n', s.name));
+      a.append(el('div', 'n', s.title && s.title !== s.name.replace(/\.[^.]+$/, '') ? s.title + ' \u00b7 ' + s.name : s.name));
       a.append(el('div', 'm', s.err ? 'Failed' : s.frames ? '→ ' + fname(s.key) + ' · ' + fmt(s.sec) + ' · ' + s.info : s.status || 'Ready to convert'));
       li.append(a);
       const side = el('div', 'side');
@@ -546,7 +581,9 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     for (const f of fs) {
       const key = guessKey(f.name, used);
       used.add(key);
-      songs.push({ file: f, name: f.name, key });
+      const s = { file: f, name: f.name, key, title: fileTitle(f.name) };
+      songs.push(s);
+      readTitle(f).then((ti) => { if (ti) { s.title = ti; renderMake(); } });
     }
     $('msg-make').textContent = songs.length > KEYS.length ? 'Note: a disc has 25 files at most: a title, 12 songs and 12 quiz questions.' : '';
     renderMake();
@@ -824,7 +861,10 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
       const row = el('div', 'slot');
       const cur = el('div', 'cur');
       const sv = iconSvg(s.icon); sv.style.background = TimioLabel.PAL[i];
-      const txt = el('div'); txt.append(el('b', null, 'Location ' + (i + 1)), el('br'), el('span', null, s.img ? 'own picture' : nice(s.icon)));
+      const song = songs.find((x) => x.key === 'S' + pad(i + 1)), st = song ? (song.title || song.name.replace(/\.[^.]+$/, '')) : '';
+      const txt = el('div'); txt.append(el('b', null, 'Location ' + (i + 1)));
+      if (st) { const sn = el('span', 'song', '\u266a ' + st); sn.title = song.name; txt.append(el('br'), sn); }
+      txt.append(el('br'), el('span', null, s.img ? 'own picture' : nice(s.icon)));
       cur.append(sv, txt); row.append(cur);
       if (s.img) {
         const rm = el('button', 'pic', 'Remove picture'); rm.type = 'button';
@@ -869,7 +909,9 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     for (const c of $('pick-chips').children) c.setAttribute('aria-pressed', !q && c.dataset.cat === pickCat);
   }
   function openPicker(i, back) {
-    pickSlot = i; pickBack = back; $('pick-title').textContent = 'Choose an icon for location ' + (i + 1);
+    pickSlot = i; pickBack = back;
+    const song = songs.find((x) => x.key === 'S' + pad(i + 1)), st = song ? (song.title || song.name.replace(/\.[^.]+$/, '')) : '';
+    $('pick-title').textContent = 'Choose an icon for location ' + (i + 1) + (st ? ': \u201c' + st + '\u201d' : '');
     $('pick-q').value = ''; $('picker').hidden = false; renderPicker(); $('pick-q').focus();
   }
   function closePicker() { $('picker').hidden = true; if (pickBack && document.contains(pickBack)) pickBack.focus(); else { const b = $('lab-icon-' + (pickSlot + 1)); if (b) b.focus(); } }
