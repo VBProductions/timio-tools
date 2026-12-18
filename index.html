@@ -76,6 +76,9 @@ li.row .err{color:var(--coral);grid-column:1/-1}
 #rec-go.on{background:var(--coral)}
 #rec-go.on span{color:#fff}
 .tts .side{flex-wrap:wrap}
+li.row.gone .n{text-decoration:line-through;color:var(--mut)}
+.kind.new{background:light-dark(#e6f0ff,#1d2a40);color:#2F6FD0}
+.kind.rem{background:light-dark(#fde8e6,#3d2422);color:var(--coral)}
 .kind{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:light-dark(#e3f4f1,#1d3734);color:var(--teal)}
 .tag{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:light-dark(#fff1d6,#3a3020);color:var(--warn)}
 .empty{color:var(--mut);text-align:center;padding:10px;display:block}
@@ -191,6 +194,14 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
         <button id="clear-dec" class="ghost" type="button" disabled>Clear</button>
         <button id="save-dec" class="go" type="button" disabled>Save all (.zip of WAVs)</button>
       </div>
+    </div>
+    <div class="rec" id="zip-edit" hidden>
+      <div><strong>Make an edited copy</strong><br><span>Replace or remove files in the list, or add the songs you converted on the Songs → Timio tab. Then save a new zip to copy onto the SD card. Your original zip isn't changed.</span></div>
+      <div class="side">
+        <button id="zip-add-songs" class="ghost" type="button" disabled>Add converted songs</button>
+        <button id="zip-save" class="go" type="button" disabled>Save edited zip</button>
+      </div>
+      <input id="rep-file" type="file" accept="audio/*,.a18,.mp3,.wav,.m4a,.ogg,.flac,.aac" hidden>
     </div>
     <p class="msg" id="msg-dec"></p>
     <ul id="list-dec"><li class="empty">No files chosen yet.</li></ul>
@@ -313,6 +324,14 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
     <li>Unzip the ZIP. It contains a folder named after your language, e.g. <code>L03</code>.</li>
     <li>Copy the files into the same folder on the SD card, and choose <em>replace</em> when asked.</li>
     <li>Put the card back, place the disc on the player and tap the locations to test.</li>
+  </ol>
+
+  <h2>Or: edit a zip of your SD card</h2>
+  <ol>
+    <li>Zip your SD card (or one language folder) and drop the zip on the <strong>Timio → WAV</strong> tab.</li>
+    <li>Use <em>Replace</em> on a file to swap in another sound (MP3, WAV or a Timio file; it is converted with the settings on the Songs → Timio tab), or <em>Remove</em> to leave a file out. <em>Original</em> and <em>Undo</em> put things back.</li>
+    <li>Converted songs from the <strong>Songs → Timio</strong> tab can be put in with <em>Add converted songs</em>: files with the same name are replaced, others are added.</li>
+    <li>Click <strong>Save edited zip</strong>. Show → <em>Changed files</em> lists what you changed. Copy the contents of the new zip onto the SD card; the original zip stays as it was.</li>
   </ol>
 
   <h2>5. Make a label</h2>
@@ -1518,6 +1537,7 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
   function renderMake() {
     updateExample();
     try { buildSlots(); } catch (e) { /* label tab not set up yet */ }
+    try { if (!$('zip-edit').hidden) { const n = songs.filter((s) => s.frames).length; $('zip-add-songs').disabled = !n; $('zip-add-songs').textContent = 'Add converted songs' + (n ? ' (' + n + ')' : ''); } } catch (e) { /* */ }
     { const used = new Set(songs.map((s) => s.key)); const cur = $('tts-key').value; keySelect($('tts-key'), cur && !used.has(cur) ? cur : (!used.has('S00') ? 'S00' : KEYS.slice(13).find((k) => !used.has(k)) || 'Q01')); }
     if (!recording) { const used = new Set(songs.map((s) => s.key)); const cur = $('rec-key').value; keySelect($('rec-key'), cur && !used.has(cur) ? cur : (!used.has('S00') ? 'S00' : KEYS.slice(13).find((k) => !used.has(k)) || 'S00')); }
     $('c-make').textContent = songs.length ? '(' + songs.length + ')' : '';
@@ -1726,32 +1746,49 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
   const items = [];
   let decShow = 60;
   const groupOf = (it) => { const m = /^L(\d\d)(\d\d)/i.exec(baseName(it.name)); return m ? 'L' + m[1] + ' disc ' + m[2] : 'Other files'; };
-  const shownDec = () => { const f = $('dec-filter').value; return f && f !== '*' ? items.filter((i) => groupOf(i) === f) : items; };
+  const changed = (i) => i.state && i.state !== 'orig';
+  const shownDec = () => { const f = $('dec-filter').value; return f === '~changed' ? items.filter(changed) : f && f !== '*' ? items.filter((i) => groupOf(i) === f) : items; };
+  let zipExtras = [], zipName = '';
   function renderDec() {
     $('c-dec').textContent = items.length ? '(' + items.length + ')' : '';
     const groups = [...new Set(items.map(groupOf))].sort();
     const fl = $('dec-filter'), cur = fl.value;
-    $('dec-filter-l').style.display = groups.length > 1 ? 'flex' : 'none';
-    if (fl.dataset.g !== groups.join('|')) {
-      fl.dataset.g = groups.join('|');
+    const nChanged = items.filter(changed).length, sig = groups.join('|') + '#' + (nChanged > 0);
+    $('dec-filter-l').style.display = groups.length > 1 || nChanged ? 'flex' : 'none';
+    if (fl.dataset.g !== sig) {
+      fl.dataset.g = sig;
       fl.textContent = ''; const all = el('option', null, 'All files'); all.value = '*'; fl.append(all);
+      if (nChanged) { const o = el('option', null, 'Changed files'); o.value = '~changed'; fl.append(o); }
       for (const g of groups) { const o = el('option', null, g.replace(/disc 00$/, 'system sounds')); o.value = g; fl.append(o); }
-      fl.value = groups.includes(cur) ? cur : '*';
+      fl.value = [...fl.options].some((o) => o.value === cur) ? cur : '*';
     }
+    $('zip-edit').hidden = !items.length;
+    const nSongs = songs.filter((s) => s.frames).length;
+    $('zip-add-songs').disabled = !nSongs; $('zip-add-songs').textContent = 'Add converted songs' + (nSongs ? ' (' + nSongs + ')' : '');
+    $('zip-save').disabled = !items.length || !canSave();
+    $('zip-save').textContent = nChanged ? 'Save edited zip (' + nChanged + ' changed)' : 'Save edited zip';
     const shown = shownDec();
     $('save-dec').textContent = fl.value && fl.value !== '*' ? 'Save these (.zip of WAVs)' : 'Save all (.zip of WAVs)';
-    $('save-dec').disabled = !shown.some((i) => !i.err) || !canSave();
+    $('save-dec').disabled = !shown.some((i) => !i.err && i.state !== 'removed') || !canSave();
     $('clear-dec').disabled = !items.length;
     const L = $('list-dec'); L.textContent = '';
     if (!items.length) { L.append(el('li', 'empty', 'No files chosen yet.')); return; }
     for (const it of shown.slice(0, decShow)) {
-      const li = el('li', 'row'), a = el('div');
+      const li = el('li', 'row' + (it.state === 'removed' ? ' gone' : '')), a = el('div');
       const md = /^L(\d\d)(\d\d)([SQ])(\d\d)\.a18$/i.exec(baseName(it.name));
       const what = !md ? '' : md[2] === '00' ? 'System sound · ' : 'Disc ' + +md[2] + ' · ' + (md[3].toUpperCase() === 'Q' ? 'quiz question ' + +md[4] : md[4] === '00' ? 'disc title' : 'location ' + +md[4]) + ' · ';
-      a.append(el('div', 'n', it.name), el('div', 'm', it.err ? 'Could not be decoded' : what + fmt(it.sec) + ' · ' + it.bitrate / 1000 + ' kbps'));
+      a.append(el('div', 'n', it.name), el('div', 'm', (it.from ? 'From \u201c' + it.from + '\u201d · ' : '') + (it.err ? 'Could not be decoded' : what + fmt(it.sec) + ' · ' + it.bitrate / 1000 + ' kbps')));
       li.append(a);
       const side = el('div', 'side');
-      if (it.timio) side.append(el('span', 'tag', 'Timio'));
+      if (it.state === 'replaced') side.append(el('span', 'kind', 'Replaced'));
+      else if (it.state === 'new') side.append(el('span', 'kind new', 'New'));
+      else if (it.state === 'removed') side.append(el('span', 'kind rem', 'Removed'));
+      else if (it.timio) side.append(el('span', 'tag', 'Timio'));
+      if (it.state === 'removed') {
+        const u = el('button', 'ghost', 'Undo'); u.type = 'button'; u.setAttribute('aria-label', 'Keep ' + it.name);
+        u.addEventListener('click', () => { it.state = it.prev || 'orig'; renderDec(); });
+        side.append(u); li.append(side); L.append(li); continue;
+      }
       if (!it.err && !it.wav) {
         const pl = el('button', 'ghost', '▶ Play'); pl.type = 'button'; pl.setAttribute('aria-label', 'Play ' + it.name);
         pl.addEventListener('click', () => { if (ensureWav(it)) { it.autoplay = true; renderDec(); } });
@@ -1762,6 +1799,20 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
         d.addEventListener('click', () => { if (!ensureWav(it)) return; const x = el('a'); x.href = it.url; x.download = baseName(it.wavName); document.body.append(x); x.click(); x.remove(); renderDec(); });
         side.append(d);
       }
+      const rp = el('button', 'ghost', 'Replace'); rp.type = 'button'; rp.setAttribute('aria-label', 'Replace ' + it.name);
+      rp.addEventListener('click', () => { repTarget = it; $('rep-file').click(); });
+      const rm = el('button', 'ghost', it.state === 'new' ? '✕' : 'Remove'); rm.type = 'button'; rm.setAttribute('aria-label', 'Remove ' + it.name);
+      rm.addEventListener('click', () => {
+        if (it.state === 'new') { if (it.url) URL.revokeObjectURL(it.url); items.splice(items.indexOf(it), 1); }
+        else { it.prev = it.state || 'orig'; it.state = 'removed'; }
+        renderDec();
+      });
+      if (it.state === 'replaced') {
+        const back = el('button', 'ghost', 'Original'); back.type = 'button'; back.setAttribute('aria-label', 'Put back the original ' + it.name);
+        back.addEventListener('click', () => { setBytes(it, it.orig); it.state = 'orig'; it.from = ''; renderDec(); });
+        side.append(back);
+      }
+      side.append(rp, rm);
       li.append(side);
       if (it.wav) { const au = el('audio'); au.controls = true; au.preload = 'none'; au.src = it.url; li.append(au); if (it.autoplay) { it.autoplay = false; au.play().catch(() => {}); } }
       if (it.err) li.append(el('div', 'err', it.err));
@@ -1799,7 +1850,11 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
         try {
           $('msg-dec').textContent = 'Opening ' + f.name + '…'; await tick();
           const zr = await readZip(f);
-          for (const x of zr.entries) if (/\.a18$/i.test(x.path)) fs.push({ name: x.path, read: () => zr.data(x) });
+          if (!zipName) zipName = f.name.replace(/\.zip$/i, '');
+          for (const x of zr.entries) {
+            if (/\.a18$/i.test(x.path)) fs.push({ name: x.path, read: () => zr.data(x) });
+            else zipExtras.push({ name: x.path, data: await zr.data(x) });
+          }
         } catch (e) { $('msg-dec').textContent = f.name + ': ' + (e.message || e); return; }
       }
     }
@@ -1807,7 +1862,7 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
     fs.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
     let n = 0;
     for (const f of fs) {
-      const it = { name: f.name, wavName: f.name.replace(/\.a18$/i, '') + '.wav' };
+      const it = { name: f.name, wavName: f.name.replace(/\.a18$/i, '') + '.wav', state: 'orig' };
       try { it.bytes = await f.read(); Object.assign(it, a18Info(it.bytes)); } catch (e) { it.err = String(e.message || e); }
       items.push(it);
       if (++n % 50 === 0) { $('msg-dec').textContent = 'Reading ' + n + ' of ' + fs.length + '…'; await tick(); }
@@ -1817,10 +1872,56 @@ const DISC_PROFILE=[1.0, 1.0004, 1.0008, 1.0013, 1.0017, 1.0021, 1.0029, 1.0038,
     $('msg-dec').textContent = ok + ' of ' + fs.length + ' files ready. Click Play to listen' + (groupsCount() > 1 ? ', and use Show to pick one disc.' : '.');
   }
   const groupsCount = () => new Set(items.map(groupOf)).size;
+  function setBytes(it, bytes) {
+    if (it.url) URL.revokeObjectURL(it.url);
+    it.url = null; it.wav = null; it.err = null; it.bytes = bytes;
+    try { Object.assign(it, a18Info(bytes)); } catch (e) { it.err = String(e.message || e); }
+  }
+  async function toTimioBytes(file) { // .a18 is used as it is; other audio is converted with the Songs tab's sound settings
+    if (/\.a18$/i.test(file.name)) { const b = new Uint8Array(await file.arrayBuffer()); a18Info(b); return b; }
+    const br = +$('br').value, x = await toMono16k(file), prep = TimioProc.prepare(x, { lufs: +$('lufs').value, trim: $('trim').value === '1' });
+    return A18.timioFile(TimioProc.encodeClean(A18, prep.pcm, br).frames, br);
+  }
+  let repTarget = null;
+  $('rep-file').addEventListener('change', async (e) => {
+    const f = e.target.files[0], it = repTarget; e.target.value = '';
+    if (!f || !it) return;
+    $('msg-dec').textContent = 'Converting ' + f.name + '…'; await tick();
+    try {
+      const b = await toTimioBytes(f);
+      if (!it.orig && it.state !== 'new') it.orig = it.bytes;
+      setBytes(it, b); it.from = f.name; if (it.state !== 'new') it.state = 'replaced';
+      $('msg-dec').textContent = baseName(it.name) + ' replaced. Click Play to listen.';
+    } catch (err) { $('msg-dec').textContent = 'Could not use ' + f.name + ': ' + (err.message || err); }
+    renderDec();
+  });
+  $('zip-add-songs').addEventListener('click', () => {
+    const lang = 'L' + $('lang').value; let rep = 0, add = 0;
+    const inLang = items.find((i) => new RegExp('(^|/)' + lang + '/[^/]+$', 'i').test(i.name));
+    const anyL = items.find((i) => /(^|\/)L\d\d\/[^/]+$/i.test(i.name)), root = anyL ? anyL.name.replace(/L\d\d\/[^/]+$/i, '') : '';
+    const dir = inLang ? inLang.name.replace(/[^/]+$/, '') : root + lang + '/';
+    for (const s of songs.filter((x) => x.frames)) {
+      const nm = fname(s.key), b = A18.timioFile(s.frames, s.br);
+      const it = items.find((i) => i.name.toLowerCase() === (dir + nm).toLowerCase());
+      if (it) { if (!it.orig && it.state !== 'new') it.orig = it.bytes; setBytes(it, b); it.from = s.name; if (it.state !== 'new') it.state = 'replaced'; rep++; }
+      else { const n = { name: dir + nm, wavName: dir + nm.replace(/\.a18$/i, '.wav'), state: 'new', from: s.name }; setBytes(n, b); items.push(n); add++; }
+    }
+    items.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+    renderDec(); $('dec-filter').value = '~changed'; decShow = 60; renderDec();
+    $('msg-dec').textContent = rep + ' replaced and ' + add + ' added in ' + dir.replace(/\/$/, '') + '. Showing the changed files.';
+  });
+  $('zip-save').addEventListener('click', () => {
+    const files = [...zipExtras, ...items.filter((i) => i.state !== 'removed' && i.bytes).map((i) => ({ name: i.name, data: i.bytes }))];
+    files.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+    const gone = items.filter((i) => i.state === 'removed').length;
+    saveZip(files, (zipName || 'Timio files') + ' (edited).zip', $('msg-dec')).then(() => {
+      if ($('msg-dec').textContent === 'ZIP saved.') $('msg-dec').textContent = 'Edited zip saved: ' + files.length + ' files' + (gone ? ', ' + gone + ' removed' : '') + '. Copy its contents onto the SD card (keep a backup of the original).';
+    });
+  });
   dropzone('drop-dec', 'f-dec', addA18);
-  $('clear-dec').addEventListener('click', () => { for (const i of items) if (i.url) URL.revokeObjectURL(i.url); items.length = 0; decShow = 60; $('dec-filter').value = '*'; $('msg-dec').textContent = ''; renderDec(); });
+  $('clear-dec').addEventListener('click', () => { for (const i of items) if (i.url) URL.revokeObjectURL(i.url); items.length = 0; zipExtras = []; zipName = ''; decShow = 60; $('dec-filter').value = '*'; $('msg-dec').textContent = ''; renderDec(); });
   $('save-dec').addEventListener('click', async () => {
-    const used = new Set(), files = [], list = shownDec().filter((i) => !i.err), btn = $('save-dec');
+    const used = new Set(), files = [], list = shownDec().filter((i) => !i.err && i.state !== 'removed'), btn = $('save-dec');
     btn.disabled = true; let n = 0;
     for (const i of list) { if (!i.wav) { ensureWav(i); if (++n % 10 === 0) { $('msg-dec').textContent = 'Decoding ' + n + '…'; await tick(); } } }
     btn.disabled = false;
