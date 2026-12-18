@@ -1,4 +1,4 @@
-Timio tools
+Timio Tools
 Copyright 2026 the timio-tools contributors
 
 The A1800 codec (src/a18dec.js and src/tables.json) is a JavaScript port of
