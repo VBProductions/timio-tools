@@ -329,7 +329,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
       </div>
       <div class="card">
         <strong>Sounds</strong>
-        <span style="color:var(--mut);font-size:14px;margin-top:-8px">Sound 1 is at one o'clock, 12 at the top, like a clock. Choose from 2,000+ icons or use your own picture. Songs you added on the Songs → Timio tab are shown with their sound number, and get an icon that matches their title where one is found.</span>
+        <span style="color:var(--mut);font-size:14px;margin-top:-8px">Sound 1 is at one o'clock, 12 at the top, like a clock. Choose from 2,000+ icons or use your own picture. Songs you added on the Songs → Timio tab are shown with their sound number. The button below gives each one an icon that matches its title, where one is found.</span>
         <button id="lab-auto" class="ghost" type="button" style="justify-self:start">Auto-pick the icons based on the title</button>
         <div class="slots" id="slots"></div>
       </div>
@@ -402,7 +402,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
 
   <h2>5. Make a label</h2>
   <ol>
-    <li>Open the <strong>Label</strong> tab. Enter a title and pick a style. Under the title, pick the icon above the title; each sound gets an icon that fits its song title where one is found; click <em>Change icon</em> to choose another and search the 2,000+ icons (in English, e.g. dog, boat, star), or use your own picture. You can also upload a background picture.</li>
+    <li>Open the <strong>Label</strong> tab. Enter a title and pick a style. Under the title, pick the icon above the title; click <em>Auto-pick the icons based on the title</em> to give each sound an icon that fits its song title, or click <em>Change icon</em> per sound and search the 2,000+ icons (in English, e.g. dog, boat, star), or use your own picture. You can also upload a background picture.</li>
     <li>Click <strong>Save label (PDF)</strong> and print at <strong>100% / actual size</strong>, not "fit to page". Check that the line at the bottom measures exactly 5 cm.</li>
     <li>Cut along the dashed line and stick the label on the disc, with sound 12 at the top. Sticker paper works best. A small "Timio Tools" text sits in the bottom-right corner, where Timio puts its own logo; untick it under Style if you don't want it.</li>
   </ol>
@@ -1109,7 +1109,6 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   const centre = { icon: 'eighth-notes', img: null };
   const slotObj = (i) => (i < 0 ? centre : slots[i]);
   function buildSlots() {
-    autoIcons();
     $('slots').textContent = ''; $('centre-slot').textContent = '';
     [[-1, centre], ...slots.map((s, i) => [i, s])].forEach(([i, s]) => {
       const box = i < 0 ? $('centre-slot') : $('slots');
@@ -1207,7 +1206,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     const pdf = await TimioLabel.labelPdf(labCfg(), 'Timio label - ' + title);
     saveFile(pdf, 'Timio label ' + title.replace(/[^\w\s-]/g, '').trim() + '.pdf', $('msg-lab'), 'Label saved.');
   });
-  $('lab-auto').addEventListener('click', () => { for (const s of slots) { if (!s.img) s.manual = false; } buildSlots(); drawPreview(); });
+  $('lab-auto').addEventListener('click', () => { for (const s of slots) { if (!s.img) s.manual = false; } autoIcons(); buildSlots(); drawPreview(); });
   buildSlots();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawPreview);
   drawPreview();
