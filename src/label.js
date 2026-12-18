@@ -34,16 +34,16 @@
     ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h); ctx.restore();
   }
 
-  // ---- small "Timio Tools" text in light grey in the bottom-right corner, where Timio puts its own logo ----
-  const BRAND_GREY = '#C3C3CB';
+  // ---- small "Timio Tools" text, black outline only, in the bottom-right corner, where Timio puts its own logo ----
   function brandMark(ctx, cfg, C, mm) {
     if (cfg.brand === false) return;
     ctx.save();
     ctx.translate(C, C);
     ctx.rotate(-Math.PI / 4); // local +y points out to the bottom-right corner; the text reads up to the right
     ctx.font = '600 ' + 3 * mm + 'px Fredoka, Inter, system-ui, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = BRAND_GREY;
-    ctx.fillText('Timio Tools', 0, 56 * mm);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 0.14 * mm; ctx.lineJoin = 'round'; ctx.strokeStyle = '#000000'; // outline only, no fill
+    ctx.strokeText('Timio Tools', 0, 57.4 * mm); // same spot as the TIMIO text on an original disc (measured: 57.4 mm out along the diagonal)
     ctx.restore();
   }
 
