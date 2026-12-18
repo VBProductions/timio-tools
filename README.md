@@ -9,7 +9,7 @@ Once GitHub Pages is on, the page is also at `https://<your-name>.github.io/timi
 
 | Tab | |
 |---|---|
-| **Songs → Timio** | Turns MP3/WAV/M4A files into Timio `.a18` files with the right names (`L03/L0324S01.a18`), saved as one zip. Trims silence at the start, evens out loudness and prevents crackle. |
+| **Songs → Timio** | Turns MP3/WAV/M4A files into Timio `.a18` files with the right names (`L03/L0324S01.a18`), saved as one zip: 12 songs, the disc title (`S00`) and quiz questions (`Q01`–`Q12`). You can record the title and questions with your microphone. Trims silence at the start, evens out loudness and prevents crackle. |
 | **Timio → WAV** | Plays back or saves `.a18` files from the SD card as WAV. |
 | **Label** | Designs a printable label in the Timio disc shape: an icon or your own picture per location, an optional background picture, A4 PDF at true size. |
 | **Manual** | Step-by-step instructions. |

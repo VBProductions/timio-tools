@@ -19,7 +19,9 @@ File names are `LxxDDSnn.a18`:
 | `DD` | disc number (`00` = system sounds) |
 | `S00` | seems to be the disc title |
 | `S01`–`S12` | the 12 locations on the disc, clockwise; 1 is at one o'clock, 12 at the top |
-| `Qnn` (instead of `Snn`) | probably quiz questions |
+| `Q01`–`Q12` | quiz questions, on many discs: short spoken questions (about 2 s), probably one per location |
+
+On the Dutch card, discs 07–20, 24 and 25 have `Q01`–`Q12`, and the other discs have none. Every disc has `S00`–`S12`. The original files are 16 kbps; titles are about 5 s and songs on the disc examined are short fragments of 6–11 s.
 
 ## .a18 file
 

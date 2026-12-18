@@ -67,6 +67,13 @@ li.row .n{font-weight:600;overflow-wrap:anywhere}
 li.row .m{color:var(--mut);font-size:14px}
 li.row audio{grid-column:1/-1;width:100%;height:40px}
 li.row .err{color:var(--coral);grid-column:1/-1}
+.rec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.rec span{color:var(--mut);font-size:14px}
+.rec .side{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#rec-go span{color:#ff8a78}
+#rec-go.on{background:var(--coral)}
+#rec-go.on span{color:#fff}
+.kind{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:light-dark(#e3f4f1,#1d3734);color:var(--teal)}
 .tag{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:light-dark(#fff1d6,#3a3020);color:var(--warn)}
 .empty{color:var(--mut);text-align:center;padding:10px;display:block}
 .side{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
@@ -102,8 +109,17 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
   <div class="drop" id="drop-make">
     <svg aria-hidden="true" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--teal)"><path d="M9 18V5l11-2v13"/><path d="M9 9l11-2"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
     <h2>Drop your songs here</h2>
-    <p>MP3, WAV, M4A, OGG or FLAC — up to 12 per disc</p>
-    <label class="btn pick">Choose songs<input id="f-make" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" multiple></label>
+    <p>MP3, WAV, M4A, OGG or FLAC. A disc has 12 songs, a disc title and 12 quiz questions.</p>
+    <label class="btn pick">Choose files<input id="f-make" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" multiple></label>
+  </div>
+
+  <div class="rec" id="rec">
+    <div><strong>Record your voice</strong><br><span>For the disc title ("Animal songs!") or a quiz question ("Where is the cow?"). Uses your microphone.</span></div>
+    <div class="side">
+      <label style="display:flex;gap:6px;align-items:center;font-size:14px">Record as <select id="rec-key"></select></label>
+      <button id="rec-go" class="go" type="button"><span aria-hidden="true">●</span> Record</button>
+      <span id="rec-time" style="font-variant-numeric:tabular-nums;color:var(--mut)"></span>
+    </div>
   </div>
 
   <details>
@@ -124,7 +140,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
 
   <section aria-live="polite" style="display:grid;gap:12px">
     <div class="bar">
-      <h2>Songs <span id="c-make"></span></h2>
+      <h2>Files <span id="c-make"></span></h2>
       <div class="side">
         <button id="clear-make" class="ghost" type="button" disabled>Clear</button>
         <button id="go-make" class="go" type="button" disabled>Convert</button>
@@ -133,7 +149,7 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
     </div>
     <div class="prog" aria-hidden="true"><i id="prog"></i></div>
     <p class="msg" id="msg-make"></p>
-    <ul id="list-make"><li class="empty">No songs chosen yet. The list order sets disc locations 1 to 12; you can pick a different disc location for each song.</li></ul>
+    <ul id="list-make"><li class="empty">No files chosen yet. Songs go to disc locations 1 to 12 in file-name order. Files with title, S00, Q01 or quiz 1 in the name go to the disc title or quiz questions. You can change where each file plays.</li></ul>
   </section>
 </section>
 
@@ -251,14 +267,15 @@ details label{display:grid;gap:4px;font-size:14px;font-weight:600}
   <h2>2. Find the disc number</h2>
   <ol>
     <li>File names look like <code>L0324S05.a18</code>: language <code>03</code>, disc <code>24</code>, disc location <code>S05</code>.</li>
-    <li>Each disc has <code>S01</code>–<code>S12</code> for the 12 locations, clockwise like a clock: 1 at one o'clock, 12 at the top. <code>S00</code> seems to be the disc title you hear when you put the disc on. <code>Q</code> files appear to be quiz questions, and disc <code>00</code> holds system sounds.</li>
+    <li>Each disc has <code>S01</code>–<code>S12</code> for the 12 locations, clockwise like a clock: 1 at one o'clock, 12 at the top. <code>S00</code> seems to be the disc title you hear when you put the disc on. Many discs also have <code>Q01</code>–<code>Q12</code>: short spoken quiz questions, probably one for each location (question 5 asks for location 5). Disc <code>00</code> holds system sounds.</li>
     <li>To find which number belongs to a disc, listen to a few <code>S00</code> or <code>S01</code> files on the <strong>Timio → WAV</strong> tab, or replace one file with a test sound and see which disc plays it.</li>
   </ol>
 
   <h2>3. Convert your songs</h2>
   <ol>
     <li>Open the <strong>Songs → Timio</strong> tab and choose your language folder and disc number.</li>
-    <li>Add up to 12 songs (MP3, WAV, M4A, OGG or FLAC). They're sorted by file name onto disc locations 1–12; you can change the location per song.</li>
+    <li>Add your songs (MP3, WAV, M4A, OGG or FLAC). They're sorted by file name onto disc locations 1–12. Use <em>Plays as</em> to change where a file goes.</li>
+    <li>Optional: add a <strong>disc title</strong> (<code>S00</code>) and <strong>quiz questions</strong> (<code>Q01</code>–<code>Q12</code>). Add audio files and set <em>Plays as</em> to <em>Disc title</em> or <em>Question 1–12</em>, or use <strong>Record your voice</strong>. Files with <code>title</code>, <code>S00</code>, <code>Q03</code> or <code>quiz 3</code> in the name are placed automatically. If your disc has quiz questions and you change its songs, make new questions too, or the quiz will ask about the old songs.</li>
     <li>Click <strong>Convert</strong>, listen to the results (this is how the Timio will sound), then click <strong>Save (.zip)</strong>.</li>
   </ol>
   <p>The default settings work well: 32 kbps, the quiet start removed, even volume, and protection against crackling. Under <em>Sound settings</em> you can choose softer or louder, or keep the quiet start.</p>
@@ -399,34 +416,55 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   addEventListener('dragover', (e) => e.preventDefault()); addEventListener('drop', (e) => e.preventDefault());
 
   // ================= Songs → Timio =================
-  const songs = []; // {file, name, slot, status, frames, url, sec, info, err}
-  let busy = false;
+  const songs = []; // {file, name, key ('S00' title, 'S01'-'S12' songs, 'Q01'-'Q12' quiz), status, frames, url, sec, info, err}
+  let busy = false, recording = null;
   const pad = (n) => String(n).padStart(2, '0');
   const discNo = () => Math.max(0, Math.min(99, parseInt($('disc').value || '0', 10) || 0));
-  const fname = (slot) => 'L' + $('lang').value + pad(discNo()) + 'S' + pad(slot) + '.a18';
-  function updateExample() { $('example').textContent = fname(songs[0]?.slot ?? 1); }
+  const fname = (key) => 'L' + $('lang').value + pad(discNo()) + key + '.a18';
+  const KEYS = ['S00', ...[...Array(12)].map((_, i) => 'S' + pad(i + 1)), ...[...Array(12)].map((_, i) => 'Q' + pad(i + 1))];
+  const keyName = (k) => k === 'S00' ? 'Disc title' : k[0] === 'S' ? 'Song, location ' + +k.slice(1) : 'Quiz question ' + +k.slice(1);
+  function keySelect(sel, cur) {
+    sel.textContent = '';
+    for (const [label, ks] of [['Disc title', ['S00']], ['Songs', KEYS.slice(1, 13)], ['Quiz questions', KEYS.slice(13)]]) {
+      const g = el('optgroup'); g.label = label;
+      for (const k of ks) { const o = el('option', null, (k === 'S00' ? 'Disc title' : k[0] === 'S' ? 'Location ' + +k.slice(1) : 'Question ' + +k.slice(1)) + ' (' + k + ')'); o.value = k; if (k === cur) o.selected = true; g.append(o); }
+      sel.append(g);
+    }
+  }
+  function guessKey(name, used) {
+    const b = name.replace(/\.[^.]+$/, '');
+    let m = /L\d{4}([SQ])(\d{2})$/i.exec(b);
+    if (m && +m[2] <= 12 && !(m[1].toUpperCase() === 'Q' && +m[2] === 0)) { const k = m[1].toUpperCase() + m[2]; if (!used.has(k)) return k; }
+    if (/(^|[^a-z0-9])(s00|title|titel|disc ?name)([^a-z0-9]|$)/i.test(b)) { if (!used.has('S00')) return 'S00'; }
+    m = /(^|[^a-z0-9])(q|quiz|vraag|question)[ _-]?0?(\d{1,2})(?!\d)/i.exec(b);
+    if (m && +m[3] >= 1 && +m[3] <= 12) { const k = 'Q' + pad(+m[3]); if (!used.has(k)) return k; }
+    const free = (from, to) => KEYS.slice(from, to).find((k) => !used.has(k));
+    return free(1, 13) || free(13) || (used.has('S00') ? 'S01' : 'S00');
+  }
+  function updateExample() { $('example').textContent = fname(songs[0]?.key ?? 'S01'); }
   function renderMake() {
     updateExample();
     $('c-make').textContent = songs.length ? '(' + songs.length + ')' : '';
     const done = songs.filter((s) => s.frames);
-    const slots = songs.map((s) => s.slot), dup = new Set(slots.filter((s, i) => slots.indexOf(s) !== i));
+    const slots = songs.map((s) => s.key), dup = new Set(slots.filter((s, i) => slots.indexOf(s) !== i));
     $('go-make').disabled = busy || !songs.length;
     $('clear-make').disabled = busy || !songs.length;
     $('save-make').disabled = busy || !done.length || !canSave() || dup.size > 0;
     const L = $('list-make'); L.textContent = '';
-    if (!songs.length) { L.append(el('li', 'empty', 'No songs chosen yet. The list order sets disc locations 1 to 12; you can pick a different disc location for each song.')); return; }
+    if (!songs.length) { L.append(el('li', 'empty', 'No files chosen yet. Songs go to disc locations 1 to 12 in file-name order. Files with title, S00, Q01 or quiz 1 in the name go to the disc title or quiz questions. You can change where each file plays.')); return; }
     songs.forEach((s, idx) => {
       const li = el('li', 'row'), a = el('div');
       a.append(el('div', 'n', s.name));
-      a.append(el('div', 'm', s.err ? 'Failed' : s.frames ? '→ ' + fname(s.slot) + ' · ' + fmt(s.sec) + ' · ' + s.info : s.status || 'Ready to convert'));
+      a.append(el('div', 'm', s.err ? 'Failed' : s.frames ? '→ ' + fname(s.key) + ' · ' + fmt(s.sec) + ' · ' + s.info : s.status || 'Ready to convert'));
       li.append(a);
       const side = el('div', 'side');
-      if (dup.has(s.slot)) side.append(el('span', 'tag', 'Same disc location twice'));
+      if (dup.has(s.key)) side.append(el('span', 'tag', 'Used twice'));
+      else if (s.key[0] === 'Q' || s.key === 'S00') side.append(el('span', 'kind', s.key === 'S00' ? 'Title' : 'Quiz'));
       const lab = el('label'); lab.style.cssText = 'display:flex;gap:6px;align-items:center;font-size:14px';
-      lab.append('Disc location');
+      lab.append('Plays as');
       const sel = el('select'); sel.id = 'slot-' + idx; sel.disabled = busy;
-      for (let k = 0; k <= 12; k++) { const o = el('option', null, k === 0 ? '0 (title)' : String(k)); o.value = k; if (k === s.slot) o.selected = true; sel.append(o); }
-      sel.addEventListener('change', () => { s.slot = +sel.value; renderMake(); });
+      keySelect(sel, s.key);
+      sel.addEventListener('change', () => { s.key = sel.value; renderMake(); });
       lab.append(sel); side.append(lab);
       const rm = el('button', 'ghost', '✕'); rm.setAttribute('aria-label', 'Remove ' + s.name); rm.disabled = busy; rm.style.padding = '0 14px';
       rm.addEventListener('click', () => { if (s.url) URL.revokeObjectURL(s.url); songs.splice(idx, 1); renderMake(); });
@@ -436,19 +474,20 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
       if (s.err) li.append(el('div', 'err', s.err));
       L.append(li);
     });
-    if (dup.size) $('msg-make').textContent = 'Two songs share the same disc location; choose a different one for each.';
+    if (dup.size) $('msg-make').textContent = 'Two files play as the same thing (' + [...dup].map(keyName).join(', ') + '); choose a different one for each.';
+    if (!recording) { const used = new Set(songs.map((s) => s.key)); const cur = $('rec-key').value; keySelect($('rec-key'), cur && !used.has(cur) ? cur : (!used.has('S00') ? 'S00' : KEYS.slice(13).find((k) => !used.has(k)) || 'S00')); }
   }
   function addSongs(list) {
     const fs = [...list].filter((f) => /\.(mp3|wav|m4a|aac|ogg|oga|flac|opus|webm)$/i.test(f.name) || (f.type || '').startsWith('audio/'));
     if (!fs.length) { $('msg-make').textContent = 'No audio files found in your selection.'; return; }
     fs.sort((a, b) => a.name.localeCompare(b.name, 'nl', { numeric: true }));
-    const used = new Set(songs.map((s) => s.slot));
+    const used = new Set(songs.map((s) => s.key));
     for (const f of fs) {
-      let slot = 1; while (used.has(slot) && slot < 12) slot++;
-      used.add(slot);
-      songs.push({ file: f, name: f.name, slot });
+      const key = guessKey(f.name, used);
+      used.add(key);
+      songs.push({ file: f, name: f.name, key });
     }
-    $('msg-make').textContent = songs.length > 12 ? 'Note: a disc only has 12 disc locations.' : '';
+    $('msg-make').textContent = songs.length > KEYS.length ? 'Note: a disc has 25 files at most: a title, 12 songs and 12 quiz questions.' : '';
     renderMake();
   }
   async function toMono16k(file) {
@@ -490,7 +529,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     }
     busy = false;
     const ok = songs.filter((s) => s.frames).length;
-    $('msg-make').textContent = ok + ' of ' + songs.length + ' songs converted. Listen below to how the Timio will play them, then save.';
+    $('msg-make').textContent = ok + ' of ' + songs.length + ' files converted. Listen below to how the Timio will play them, then save.';
     renderMake();
   }
   dropzone('drop-make', 'f-make', addSongs);
@@ -499,9 +538,37 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
   $('disc').addEventListener('input', renderMake);
   $('clear-make').addEventListener('click', () => { for (const s of songs) if (s.url) URL.revokeObjectURL(s.url); songs.length = 0; $('prog').style.width = '0'; $('msg-make').textContent = ''; renderMake(); });
   $('save-make').addEventListener('click', () => {
-    const files = songs.filter((s) => s.frames).map((s) => ({ name: 'L' + $('lang').value + '/' + fname(s.slot), data: A18.timioFile(s.frames, s.br) }));
+    const files = songs.filter((s) => s.frames).map((s) => ({ name: 'L' + $('lang').value + '/' + fname(s.key), data: A18.timioFile(s.frames, s.br) }));
     saveZip(files, 'Timio L' + $('lang').value + ' disc ' + pad(discNo()) + '.zip', $('msg-make'));
   });
+
+  // ---- record your voice (disc title / quiz questions)
+  const fmtT = (ms) => Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0');
+  async function startRec() {
+    const msg = $('msg-make');
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { msg.textContent = 'This browser can\'t record audio. Record with your phone or computer and add the file instead.'; return; }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { msg.textContent = 'The microphone isn\'t available here (' + (e.name || e) + '). Allow microphone access, or save this page and open it as a file in your browser.'; return; }
+    const key = $('rec-key').value, chunks = [], mr = new MediaRecorder(stream), t0 = Date.now();
+    mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    mr.onstop = () => {
+      stream.getTracks().forEach((tr) => tr.stop()); clearInterval(recording.timer); recording = null;
+      $('rec-go').classList.remove('on'); $('rec-go').innerHTML = '<span aria-hidden="true">●</span> Record'; $('rec-time').textContent = ''; $('rec-key').disabled = false;
+      const type = mr.mimeType || chunks[0]?.type || 'audio/webm', ext = /ogg/.test(type) ? '.ogg' : /mp4|aac/.test(type) ? '.m4a' : '.webm';
+      const blob = new Blob(chunks, { type });
+      if (blob.size < 200) { msg.textContent = 'Nothing was recorded. Try again.'; renderMake(); return; }
+      const n = songs.filter((s) => /^Recording/.test(s.name)).length + 1;
+      songs.push({ file: blob, name: 'Recording ' + n + ' (' + keyName(key).toLowerCase() + ')' + ext, key });
+      msg.textContent = 'Recording added. Click Convert, then listen to it.';
+      renderMake();
+    };
+    mr.start(250);
+    recording = { mr, timer: setInterval(() => { $('rec-time').textContent = fmtT(Date.now() - t0); if (Date.now() - t0 > 60000) mr.stop(); }, 250) };
+    $('rec-go').classList.add('on'); $('rec-go').innerHTML = '<span aria-hidden="true">■</span> Stop'; $('rec-time').textContent = '0:00'; $('rec-key').disabled = true;
+    msg.textContent = 'Recording ' + keyName(key).toLowerCase() + '… Click Stop when you\'re done (1 minute at most).';
+  }
+  $('rec-go').addEventListener('click', () => { if (recording) recording.mr.stop(); else startRec(); });
 
   // ================= Timio → WAV =================
   const items = [];
@@ -513,7 +580,9 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
     if (!items.length) { L.append(el('li', 'empty', 'No files chosen yet.')); return; }
     for (const it of items) {
       const li = el('li', 'row'), a = el('div');
-      a.append(el('div', 'n', it.name), el('div', 'm', it.wav ? fmt(it.sec) + ' · ' + it.bitrate / 1000 + ' kbps' : it.err ? 'Could not be decoded' : 'Working…'));
+      const md = /^L(\d\d)(\d\d)([SQ])(\d\d)\.a18$/i.exec(it.name);
+      const what = !md ? '' : md[2] === '00' ? 'System sound · ' : 'Disc ' + +md[2] + ' · ' + (md[3].toUpperCase() === 'Q' ? 'quiz question ' + +md[4] : md[4] === '00' ? 'disc title' : 'location ' + +md[4]) + ' · ';
+      a.append(el('div', 'n', it.name), el('div', 'm', it.wav ? what + fmt(it.sec) + ' · ' + it.bitrate / 1000 + ' kbps' : it.err ? 'Could not be decoded' : 'Working…'));
       li.append(a);
       const side = el('div', 'side');
       if (it.timio) side.append(el('span', 'tag', 'Timio'));
