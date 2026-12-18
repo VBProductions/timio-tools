@@ -48,14 +48,29 @@
     ctx.restore();
   }
 
-  // the centre icon above the title: cfg.centre = {icon, img}; default the eighth notes. Returns true when there is none.
-  function centreIcon(ctx, cfg, x, y, mm, color) {
-    const c = cfg.centre || {};
-    if (c.img) { picture(ctx, c.img, x, y, 5.6 * mm); return false; }
-    const name = c.icon === undefined ? 'eighth-notes' : c.icon, d = name && LABEL_ICONS[name];
-    if (!d) return true;
-    icon(ctx, d, x, y, 10.5 * mm, color, 1.9);
-    return false;
+  // the middle: optional icon (cfg.centre = {icon, img}; default the eighth notes), title and subtitle,
+  // stacked and centred together in the centre circle
+  function centreBlock(ctx, cfg, C, mm, cr, font, noteCol, titleCol, subCol) {
+    const c = cfg.centre || {}, name = c.icon === undefined ? 'eighth-notes' : c.icon, d = name && LABEL_ICONS[name];
+    const hasI = !!(c.img || d), title = (cfg.title || '').trim(), sub = (cfg.subtitle || '').trim();
+    let fs = 5.6 * mm;
+    if (title) { ctx.font = '600 ' + fs + 'px ' + font; while (ctx.measureText(title).width > 2 * cr - 6 * mm && fs > 2.6 * mm) { fs -= 0.2 * mm; ctx.font = '600 ' + fs + 'px ' + font; } }
+    const I = 10.5 * mm, tH = 0.78 * fs, sH = 0.78 * 2.7 * mm, parts = [];
+    if (hasI) parts.push(['i', I]);
+    if (title) parts.push(['t', tH]);
+    if (sub) parts.push(['s', sH]);
+    const gaps = { it: 2.2 * mm, is: 2.2 * mm, ts: 1.6 * mm };
+    let H = 0; parts.forEach((p, k) => { H += p[1]; if (k) H += gaps[parts[k - 1][0] + p[0]]; });
+    let y = C - H / 2;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    parts.forEach((p, k) => {
+      if (k) y += gaps[parts[k - 1][0] + p[0]];
+      const mid = y + p[1] / 2;
+      if (p[0] === 'i') { if (c.img) picture(ctx, c.img, C, mid, 5.6 * mm); else icon(ctx, d, C, mid, I, noteCol, 1.9); }
+      else if (p[0] === 't') { ctx.font = '600 ' + fs + 'px ' + font; ctx.fillStyle = titleCol; ctx.fillText(title, C, mid + 0.04 * fs); }
+      else { ctx.font = '500 ' + 2.7 * mm + 'px ' + font; ctx.fillStyle = subCol; ctx.fillText(sub, C, mid + 0.1 * mm); }
+      y += p[1];
+    });
   }
 
   // cfg: { style: 'candy'|'pastel'|'colour'|'blank', title, subtitle, slots: [{icon, img}] x12 (index 0 = location 1), font }
@@ -98,17 +113,7 @@
       ctx.beginPath(); ctx.arc(C, C, cr + 1.6 * mm, 0, 2 * Math.PI); ctx.stroke(); ctx.restore();
     } else if (st !== 'pastel') { ctx.strokeStyle = '#2B2B33'; ctx.lineWidth = 0.35 * mm; ctx.stroke(); }
     if (st !== 'blank') {
-      const title = (cfg.title || '').trim(), sub = (cfg.subtitle || '').trim();
-      const hasT = !!title, hasS = !!sub;
-      const noC = centreIcon(ctx, cfg, C, C - (hasT ? 9 : 0) * mm - (hasS ? 1.2 : 0) * mm, mm, st === 'colour' ? '#2B2B33' : '#E2584A'), up = noC ? 3.6 * mm : 0;
-      ctx.fillStyle = '#2B2B33'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      if (hasT) {
-        let fs = 5.6 * mm;
-        ctx.font = '600 ' + fs + 'px ' + font;
-        while (ctx.measureText(title).width > 2 * cr - 6 * mm && fs > 2.6 * mm) { fs -= 0.2 * mm; ctx.font = '600 ' + fs + 'px ' + font; }
-        ctx.fillText(title, C, C + 1.6 * mm - (hasS ? 1.2 : 0) * mm - up);
-      }
-      if (hasS) { ctx.font = '500 ' + 2.7 * mm + 'px ' + font; ctx.fillStyle = '#555560'; ctx.fillText(sub, C, C + 6.3 * mm - up); }
+      centreBlock(ctx, cfg, C, mm, cr, font, st === 'colour' ? '#2B2B33' : '#E2584A', '#2B2B33', '#555560');
     }
     // the 12 locations
     for (let n = 1; n <= 12; n++) {
@@ -218,15 +223,7 @@
       ctx.save(); if (th.ringDash) { ctx.setLineDash([0.5 * mm, 1.8 * mm]); ctx.lineCap = 'round'; }
       ctx.lineWidth = 0.8 * mm; ctx.strokeStyle = th.ring; ctx.beginPath(); ctx.arc(C, C, cr + 1.6 * mm, 0, 2 * Math.PI); ctx.stroke(); ctx.restore();
     }
-    const title = (cfg.title || '').trim(), sub = (cfg.subtitle || '').trim(), hasT = !!title, hasS = !!sub;
-    const noC = centreIcon(ctx, cfg, C, C - (hasT ? 9 : 0) * mm - (hasS ? 1.2 : 0) * mm, mm, th.note), up = noC ? 3.6 * mm : 0;
-    ctx.fillStyle = th.title; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (hasT) {
-      let fs = 5.6 * mm; ctx.font = '600 ' + fs + 'px ' + font;
-      while (ctx.measureText(title).width > 2 * cr - 6 * mm && fs > 2.6 * mm) { fs -= 0.2 * mm; ctx.font = '600 ' + fs + 'px ' + font; }
-      ctx.fillText(title, C, C + 1.6 * mm - (hasS ? 1.2 : 0) * mm - up);
-    }
-    if (hasS) { ctx.font = '500 ' + 2.7 * mm + 'px ' + font; ctx.fillStyle = th.sub; ctx.fillText(sub, C, C + 6.3 * mm - up); }
+    centreBlock(ctx, cfg, C, mm, cr, font, th.note, th.title, th.sub);
     // locations
     for (let n = 1; n <= 12; n++) {
       const s = (cfg.slots || [])[n - 1] || {}, [x, y] = pos(C, R, n), d = LABEL_ICONS[s.icon];
