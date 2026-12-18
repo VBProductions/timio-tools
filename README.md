@@ -3,7 +3,7 @@
 Put your own songs on a [Timio](https://timio.co) kids' audio player, and make a matching disc label.
 
 **[Open Timio Tools](index.html)**: a single web page that runs fully in your browser. Nothing is uploaded.
-Once GitHub Pages is on, the page is also at `https://<your-name>.github.io/timio-tools/`.
+Once GitHub Pages is on, the page is also at `https://VBProductions.github.io/timio-tools/`.
 
 ## What it does
 
