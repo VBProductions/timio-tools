@@ -46,4 +46,49 @@ A1800 audio: 16 kHz mono, one frame per 20 ms, frame size = bitrate / 400 bytes 
 
 ## NFC disc tags
 
-The tag is an NTAG213-like chip (Fudan). Pages 0–15 can be read but hold nothing disc-specific. Reading stops at page 16, which suggests a password-protected area. Two copies of the same disc have different UIDs, so the disc number is probably stored in that protected area. Because of this, making a tag for a new disc number is not possible yet.
+Measured on disc 24 (Kinderliedjes) with NFC Tools on Android, using raw NfcA commands.
+
+**Chip:** a Fudan copy of a MIFARE Ultralight (ATQA `0x4400`, SAK `00`), 7-byte UID.
+
+| Command | Result | Meaning |
+|---|---|---|
+| `30 00` (READ page 0) | `1D D3 F4 B2 26 14 10 80 A2 C0 00 00 E1 10 12 00` | UID + check bytes (BCC0 `B2`, BCC1 `A2`), page 3 = capability container |
+| `30 08` | all zeros | empty |
+| `30 0E` | pages 14–15 = zero, then pages 0–1 | read wraps around: the chip ends at page 15 |
+| `30 10` | I/O error | there is no page 16 |
+| `3A 00 0F` (FAST_READ) | all 64 bytes | supported |
+| `60` (GET_VERSION) | I/O error | not an NTAG/EV1 |
+| `3C 00` (READ_SIG) | I/O error | no NXP originality signature |
+| `39 00` (READ_CNT) | I/O error | no counter |
+| `1A 00` (Ultralight C auth) | I/O error | not an Ultralight C |
+
+Full memory of disc 24 (16 pages, 64 bytes):
+
+```
+00: 1D D3 F4 B2   UID0-2, BCC0
+01: 26 14 10 80   UID3-6
+02: A2 C0 00 00   BCC1, internal, lock bytes
+03: E1 10 12 00   capability container (factory NTAG213 default)
+04: 01 03 A0 0C   factory default TLVs
+05: 34 03 00 FE   empty NDEF + terminator
+06-0F: 00 ...     zero
+```
+
+**Conclusion:** the chip has only 64 bytes and no hidden or password-protected memory. Nothing in it is disc-specific except the **UID**, so the Timio must recognise a disc by its UID.
+
+Known UIDs:
+
+| Disc | UID |
+|---|---|
+| 24 Kinderliedjes | `1D D3 F4 26 14 10 80` |
+| ? | `1D 6E B3 1E 14 10 80` |
+| ? | `1D E2 DE 21 14 10 80` |
+| ? | `1D AF 65 CA 86 00 00` |
+| ? | `1D 88 2E BF 86 00 00` |
+
+Two UID families are seen (ending `14 10 80` and `86 00 00`), probably chip batches. Two copies of the same disc were reported to have different UIDs, so the player likely uses either a calculation over the UID or a lookup list in its firmware. Still open:
+
+- **Clone test:** write disc 24's pages 0–5 to a UID-changeable 7-byte Ultralight/NTAG tag (Gen2 / "direct write") and check that it plays Kinderliedjes.
+- **UID → disc number:** collect more UIDs with their disc numbers, ideally several copies of the same disc.
+
+`L00/Disc.a18` on the SD card is 6 bytes, `00 00 08 00 1E 00`; possibly 8 languages and 30 discs.
