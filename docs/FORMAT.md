@@ -46,9 +46,26 @@ A1800 audio: 16 kHz mono, one frame per 20 ms, frame size = bitrate / 400 bytes 
 
 ## NFC disc tags
 
+> **Update (19 Dec 2026): the disc tags are most likely read-protected NTAG213 chips, and the disc number is probably stored in the protected part.**
+>
+> GET_VERSION (`60`) splits the discs into two kinds, recognisable by the end of the UID:
+>
+> | UID ends in | Discs tested | `60` answer |
+> |---|---|---|
+> | `86 00 00` | 21, 26 (copy 1), `1D 2A F2 B8 86 00 00` | `00 04 04 02 01 00 0F 03` = NTAG213 (144 bytes) |
+> | `14 10 80` / `20 10 80` | 24, 11, 25, 26 (copy 2) | I/O error (every attempt) |
+>
+> Both kinds play in the Timio (disc 26 has one of each). On every disc the capability container on page 3 is `E1 10 12 00`, where `12` means 144 bytes: the size of an NTAG213, not of a plain Ultralight (48 bytes). So the `14 10 80` / `20 10 80` chips are most likely NTAG213 copies that do not implement GET_VERSION.
+>
+> On an NTAG213, reading pages `10h` and up fails, and a read wraps to page 0 at page `10h`, exactly when **read protection is on from page `10h`** (AUTH0 = `10h`, PROT = 1). That matches every result below. Pages 16–44 (user memory and the config pages) are therefore hidden behind a 4-byte password, and the disc number is most likely stored there. That would also explain why two copies of the same disc have unrelated UIDs. The earlier conclusion further down ("no hidden memory, recognised by UID only") is probably wrong, and copying only the UID will probably not work.
+>
+> **Next step:** capture the password the player sends (PWD_AUTH, `1B`) when it reads a disc, for example with a Flipper Zero ("Unlock with reader") or a Proxmark, then read the protected pages.
+>
+> **Warning:** do not guess passwords with `1B`. NTAG chips can be set to stop working permanently after a number of wrong attempts.
+
 Measured on disc 24 (Kinderliedjes) with NFC Tools on Android, using raw NfcA commands.
 
-**Chip:** a Fudan copy of a MIFARE Ultralight (ATQA `0x4400`, SAK `00`), 7-byte UID.
+**Chip:** first identified as a Fudan copy of a MIFARE Ultralight (ATQA `0x4400`, SAK `00`), 7-byte UID; see the update above.
 
 | Command | Result | Meaning |
 |---|---|---|
@@ -57,7 +74,7 @@ Measured on disc 24 (Kinderliedjes) with NFC Tools on Android, using raw NfcA co
 | `30 0E` | pages 14–15 = zero, then pages 0–1 | read wraps around: the chip ends at page 15 |
 | `30 10` | I/O error | there is no page 16 |
 | `3A 00 0F` (FAST_READ) | all 64 bytes | supported |
-| `60` (GET_VERSION) | I/O error | not an NTAG/EV1 |
+| `60` (GET_VERSION) | I/O error on disc 24; NTAG213 on discs with UIDs ending `86 00 00` | see the update above |
 | `3C 00` (READ_SIG) | I/O error | no NXP originality signature |
 | `39 00` (READ_CNT) | I/O error | no counter |
 | `1A 00` (Ultralight C auth) | I/O error | not an Ultralight C |
@@ -74,7 +91,7 @@ Full memory of disc 24 (16 pages, 64 bytes):
 06-0F: 00 ...     zero
 ```
 
-**Conclusion:** the chip has only 64 bytes and no hidden or password-protected memory. Nothing in it is disc-specific except the **UID**, so the Timio must recognise a disc by its UID.
+**Earlier conclusion (probably wrong, see the update above):** the chip has only 64 bytes and no hidden or password-protected memory. Nothing in it is disc-specific except the **UID**, so the Timio must recognise a disc by its UID.
 
 Known UIDs (disc number = the number in the circle on the label):
 
@@ -102,7 +119,7 @@ Known UIDs (disc number = the number in the circle on the label):
 | 25 | `1D 01 CC 26 14 10 80` |  |
 | 26 | `1D 88 2E BF 86 00 00` | `1D E2 DE 21 14 10 80` |
 
-Two copies of the same disc have completely different UIDs, often from different chip batches (endings `14 10 80`, `15 10 80`, `86 00 00`, `68 00 00`). No simple function of the UID gives the disc number: with 25 UIDs from 21 discs, sums and XORs of any byte combination, single bytes, CRC-8 (all polynomials), CRC-16, CRC-32, MD5 and SHA-1, each with a range of moduli and offsets, were tested, and none gives the same value for both copies of a disc. The UID bytes do not appear anywhere on the SD card either. So the player almost certainly holds a **list of known UIDs in its firmware**.
+Two copies of the same disc have completely different UIDs, often from different chip batches (endings `14 10 80`, `15 10 80`, `86 00 00`, `68 00 00`). No simple function of the UID gives the disc number: with 25 UIDs from 21 discs, sums and XORs of any byte combination, single bytes, CRC-8 (all polynomials), CRC-16, CRC-32, MD5 and SHA-1, each with a range of moduli and offsets, were tested, and none gives the same value for both copies of a disc. The UID bytes do not appear anywhere on the SD card either. This fits the update above: the disc number is probably not derived from the UID at all, but stored in the password-protected pages.
 
 What this means:
 
