@@ -54,7 +54,7 @@ python3 tools/build_icons.py path/to/lucide/icons # refresh the icon set (option
 
 ## Version
 
-Version 1.0, see [CHANGELOG.md](CHANGELOG.md).
+Version 1.1, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits and licence
 

@@ -501,6 +501,12 @@
     computeBitAllocForFrame(rem, ns, gi, alloc, scratch);
     const fp = selectFrameParam(alloc, scratch, ns, rem);
     for (let r = fp, i = 0; r > 0; r = sub(r, 1), i++) alloc[scratch[i]] = add(alloc[scratch[i]], 1);
+    // The decoder rescales the spectrum by its own shift (dsp, derived from the gains), not by the
+    // analysis shift (sp). Bring the coefficients to the decoder's scale before quantising;
+    // without this, frames with sp != dsp decode 6 dB too loud or too soft.
+    const d = sub(dsp, sp);
+    if (d > 0) for (let i = 0; i < 320; i++) sb[i] = shl(sb[i], d);
+    else if (d < 0) for (let i = 0; i < 320; i++) sb[i] = shr(sb[i], negate(d));
     const off = add(shl(dsp, 1), 0x18);
     for (let i = 0; i < ns; i++) gi[i] = add(gi[i], off);
     for (let s = 0; s < ns; s++) {

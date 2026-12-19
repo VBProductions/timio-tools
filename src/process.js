@@ -1,6 +1,6 @@
 // Timio audio preparation — JS version of the saved ffmpeg pipeline:
 // trim leading silence (-45 dB), loudness to -20 LUFS (linear gain), highpass 70 Hz, lowpass 7 kHz,
-// peak limiter at 0.35 (2 ms attack / 60 ms release), then encode and re-encode any 20 ms frame
+// peak limiter at 0.6 (2 ms attack / 60 ms release), then encode and re-encode any 20 ms frame
 // that overshoots on decode (>= 31000) slightly softer, until clean.
 (function (root) {
   'use strict';
@@ -60,7 +60,7 @@
   }
 
   // look-ahead peak limiter: output never exceeds `limit`
-  function limiter(x, limit = 0.35, attackMs = 2, releaseMs = 60) {
+  function limiter(x, limit = 0.6, attackMs = 2, releaseMs = 60) {
     const n = x.length, A = Math.max(1, Math.round(attackMs * FS / 1000));
     const req = new Float32Array(n);
     for (let i = 0; i < n; i++) { const a = Math.abs(x[i]); req[i] = a > limit ? limit / a : 1; }
@@ -86,7 +86,7 @@
     for (let i = 0; i < x.length; i++) x[i] *= gain;
     highpass(x, opts.hp ?? 70);
     lowpass(x, opts.lp ?? 7000);
-    limiter(x, opts.limit ?? 0.35);
+    limiter(x, opts.limit ?? 0.6);
     const out = new Int16Array(x.length);
     for (let i = 0; i < x.length; i++) out[i] = Math.max(-32767, Math.min(32767, Math.round(x[i] * 32767)));
     return { pcm: out, loudnessIn: L, gainDb: 20 * Math.log10(gain) };

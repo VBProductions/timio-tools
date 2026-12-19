@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1 (19 December 2026)
+
+- **Much better sound quality**: fixed an encoder bug that made about two thirds of the frames 6 dB too loud or too soft. Songs now come out clean and close to the original Timio discs (signal-to-noise on music about 19 dB instead of 10 dB at 32 kbps). Convert your songs again to benefit.
+- Limiter relaxed from 0.35 to 0.6, so music keeps more of its dynamics.
+
 ## 1.0 (18 December 2026)
 
 First release.

@@ -42,7 +42,11 @@ A1800 audio: 16 kHz mono, one frame per 20 ms, frame size = bitrate / 400 bytes 
 
 ## Sound settings used by the converter
 
-32 kbps; trim leading silence (−45 dB, keep 0.1 s); linear loudness normalisation to −20 LUFS, true peak −1.5 dB; high-pass 70 Hz; low-pass 7 kHz; limiter at 0.35. After encoding, any 20 ms frame that decodes to a peak of 31000 or more is re-encoded a little softer (up to 6 passes). This removes the crackle from codec overshoot.
+32 kbps; trim leading silence (−45 dB, keep 0.1 s); linear loudness normalisation to −20 LUFS, true peak −1.5 dB; high-pass 70 Hz; low-pass 7 kHz; limiter at 0.6. After encoding, any 20 ms frame that decodes to a peak of 31000 or more is re-encoded a little softer (up to 6 passes). This removes the crackle from codec overshoot. (Since version 1.1 this rarely triggers: the encoder now scales each frame the way the decoder expects, see below.)
+
+### Encoder scaling fix (version 1.1)
+
+The A1800 decoder derives its own spectrum shift from the gain indices (`dsp`) and uses it to rescale the output. The encoder normalised each frame with the shift from the analysis step (`sp`) and quantised the coefficients in that scale. Whenever `sp` and `dsp` differ (about two thirds of music frames), the frame decoded 6 dB too loud (or too soft). Bringing the coefficients to the decoder's scale (`dsp − sp`) before quantising raises the round-trip signal-to-noise ratio on music from about 10 dB to about 19 dB at 32 kbps, and removes the overshoot that caused the crackle. The decoder is unchanged, so files from older versions still play.
 
 ## NFC disc tags
 
