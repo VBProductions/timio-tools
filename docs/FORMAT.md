@@ -80,15 +80,29 @@ Known UIDs (disc number = the number in the circle on the label):
 
 | Disc | Copy 1 | Copy 2 |
 |---|---|---|
+| 3 | `1D 6E B3 1E 14 10 80` |  |
+| 4 | `1D 87 3F A1 15 10 80` |  |
 | 5 | `1D E7 0F A1 15 10 80` | `1D CB 98 BF 86 00 00` |
+| 7 | `1D 1F CD 26 14 10 80` |  |
+| 8 | `1D A9 49 21 14 10 80` |  |
+| 9 | `1D 5C 1A 1E 14 10 80` |  |
+| 10 | `1D 23 B8 1D 14 10 80` |  |
+| 11 | `1D 0F 6C 45 20 10 80` |  |
+| 12 | `1D 31 24 21 14 10 80` |  |
 | 13 | `1D D5 4C AF 86 00 00` | `1D 1E CD A1 15 10 80` |
+| 14 | `1D 55 15 45 20 10 80` |  |
+| 15 | `1D 4D FD 39 14 10 80` |  |
 | 16 | `1D 0D 72 EB 68 00 00` | `1D DB 17 39 14 10 80` |
-| 24 | `1D D3 F4 26 14 10 80` | |
+| 17 | `1D 9E FA 44 20 10 80` |  |
+| 18 | `1D B2 85 26 14 10 80` |  |
+| 19 | `1D BF 6F 27 14 10 80` |  |
+| 20 | `1D FD AC 44 20 10 80` |  |
+| 21 | `1D AF 65 CA 86 00 00` |  |
+| 24 | `1D D3 F4 26 14 10 80` |  |
+| 25 | `1D 01 CC 26 14 10 80` |  |
 | 26 | `1D 88 2E BF 86 00 00` | `1D E2 DE 21 14 10 80` |
-| ? | `1D 6E B3 1E 14 10 80` | |
-| ? | `1D AF 65 CA 86 00 00` | |
 
-Two copies of the same disc have completely different UIDs, often from different chip batches (endings `14 10 80`, `15 10 80`, `86 00 00`, `68 00 00`). No simple function of the UID gives the disc number: sums and XORs of any byte combination, single bytes, CRC-8 (all polynomials), CRC-16, CRC-32, MD5 and SHA-1, each with a range of moduli and offsets, were tested, and none gives the same value for both copies of a disc. The UID bytes do not appear anywhere on the SD card either. So the player almost certainly holds a **list of known UIDs in its firmware**.
+Two copies of the same disc have completely different UIDs, often from different chip batches (endings `14 10 80`, `15 10 80`, `86 00 00`, `68 00 00`). No simple function of the UID gives the disc number: with 25 UIDs from 21 discs, sums and XORs of any byte combination, single bytes, CRC-8 (all polynomials), CRC-16, CRC-32, MD5 and SHA-1, each with a range of moduli and offsets, were tested, and none gives the same value for both copies of a disc. The UID bytes do not appear anywhere on the SD card either. So the player almost certainly holds a **list of known UIDs in its firmware**.
 
 What this means:
 
