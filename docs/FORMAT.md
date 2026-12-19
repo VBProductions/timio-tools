@@ -76,19 +76,25 @@ Full memory of disc 24 (16 pages, 64 bytes):
 
 **Conclusion:** the chip has only 64 bytes and no hidden or password-protected memory. Nothing in it is disc-specific except the **UID**, so the Timio must recognise a disc by its UID.
 
-Known UIDs:
+Known UIDs (disc number = the number in the circle on the label):
 
-| Disc | UID |
-|---|---|
-| 24 Kinderliedjes | `1D D3 F4 26 14 10 80` |
-| ? | `1D 6E B3 1E 14 10 80` |
-| ? | `1D E2 DE 21 14 10 80` |
-| ? | `1D AF 65 CA 86 00 00` |
-| ? | `1D 88 2E BF 86 00 00` |
+| Disc | Copy 1 | Copy 2 |
+|---|---|---|
+| 5 | `1D E7 0F A1 15 10 80` | `1D CB 98 BF 86 00 00` |
+| 13 | `1D D5 4C AF 86 00 00` | |
+| 14 | | `1D 1E CD A1 15 10 80` |
+| 16 | `1D 0D 72 EB 68 00 00` | `1D DB 17 39 14 10 80` |
+| 24 | `1D D3 F4 26 14 10 80` | |
+| 26 | `1D 88 2E BF 86 00 00` | `1D E2 DE 21 14 10 80` |
+| ? | `1D 6E B3 1E 14 10 80` | |
+| ? | `1D AF 65 CA 86 00 00` | |
 
-Two UID families are seen (ending `14 10 80` and `86 00 00`), probably chip batches. Two copies of the same disc were reported to have different UIDs, so the player likely uses either a calculation over the UID or a lookup list in its firmware. Still open:
+Two copies of the same disc have completely different UIDs, often from different chip batches (endings `14 10 80`, `15 10 80`, `86 00 00`, `68 00 00`). No simple function of the UID gives the disc number: sums, XORs, single bytes and CRC32, each modulo 27–299 with any offset, were tested. The UID bytes do not appear anywhere on the SD card either. So the player almost certainly holds a **list of known UIDs in its firmware**.
 
-- **Clone test:** write disc 24's pages 0–5 to a UID-changeable 7-byte Ultralight/NTAG tag (Gen2 / "direct write") and check that it plays Kinderliedjes.
-- **UID → disc number:** collect more UIDs with their disc numbers, ideally several copies of the same disc.
+What this means:
+
+- **New disc numbers** can't be made with a tag alone: the UID would have to be in the firmware's list.
+- **Copying a disc** should work: a tag with the same UID should play the same disc number. Still to be tested:
+  write disc 24's pages 0–5 to a UID-changeable 7-byte Ultralight/NTAG tag (Gen2 / "direct write") and check that it plays Kinderliedjes.
 
 `L00/Disc.a18` on the SD card is 6 bytes, `00 00 08 00 1E 00`; possibly 8 languages and 30 discs.
