@@ -2,8 +2,15 @@
 
 Put your own songs on a [Timio](https://timio.co) kids' audio player, and make a matching disc label.
 
-**[Open Timio Tools](index.html)**: a single web page that runs fully in your browser. Nothing is uploaded.
-Also online: [VBProductions.github.io/timio-tools](https://VBProductions.github.io/timio-tools/)
+<p align="center">
+  <a href="https://vbproductions.github.io/timio-tools/"><img src="https://img.shields.io/badge/%E2%96%B6%20Open%20Timio%20Tools-online-3b4cad?style=for-the-badge" alt="Open Timio Tools online" height="44"></a>
+</p>
+
+<h3 align="center">👉 <a href="https://vbproductions.github.io/timio-tools/">vbproductions.github.io/timio-tools</a></h3>
+
+<p align="center">Nothing to install: open the link in Chrome, Edge or Firefox and start.<br>Everything runs in your browser; your files are never uploaded.</p>
+
+> **Offline?** Download [`index.html`](index.html) and open it in your browser. Everything works except text to speech, which needs the online page.
 
 ## What it does
 
@@ -17,7 +24,7 @@ Also online: [VBProductions.github.io/timio-tools](https://VBProductions.github.
 ## Quick start
 
 1. Take the SD card out of the Timio and make a backup copy of it. The original audio can also be downloaded again from Timio at [mytimio.com/download](https://mytimio.com/download/) (up to 8 languages).
-2. Open the page, go to **Audio → Timio**, pick a language folder (for example `L03` Dutch) and a disc number that is not in use.
+2. Open [Timio Tools online](https://vbproductions.github.io/timio-tools/), go to **Audio → Timio**, pick a language folder (for example `L03` Dutch) and a disc number that is not in use.
 3. Add your songs and choose a disc sound (1–12) for each, then **Convert** and **Save zip**.
 4. Unzip onto the SD card, inside the language folder.
 5. Your songs play when the Timio reads a disc with that number: a spare disc of that number with your own label on it.
