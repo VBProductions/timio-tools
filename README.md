@@ -56,6 +56,13 @@ python3 tools/build_icons.py path/to/lucide/icons # refresh the icon set (option
 
 Version 1.1, see [CHANGELOG.md](CHANGELOG.md).
 
+## Related projects
+
+- [chrisduffer/timio](https://github.com/chrisduffer/timio): the first write-up of the Timio SD card (folders, files, limiting languages).
+- [FFeliziani/timio-firmware](https://github.com/FFeliziani/timio-firmware): fork with more detail on the firmware and the GeneralPlus Magic ID disc system.
+
+Both describe an older Timio generation; current discs most likely use the NFC tag instead (see [docs/FORMAT.md](docs/FORMAT.md#nfc-disc-tags)).
+
 ## Credits and licence
 
 - A1800 codec: JavaScript port of [John-K/a1800_codec](https://github.com/John-K/a1800_codec) (Apache-2.0). It gives byte-for-byte the same output as the original.

@@ -66,6 +66,11 @@ The A1800 decoder derives its own spectrum shift from the gain indices (`dsp`) a
 > **Next step:** capture the password the player sends (PWD_AUTH, `1B`) when it reads a disc, for example with a Flipper Zero ("Unlock with reader") or a Proxmark, then read the protected pages.
 >
 > **Warning:** do not guess passwords with `1B`. NTAG chips can be set to stop working permanently after a number of wrong attempts.
+>
+> **Update (20 Dec 2026): no Magic ID pattern on current discs.**
+> Older write-ups ([chrisduffer/timio](https://github.com/chrisduffer/timio) and its fork [FFeliziani/timio-firmware](https://github.com/FFeliziani/timio-firmware)) describe a Timio that identifies discs with GeneralPlus **Magic ID**: a printed conductive pattern that connects a centre pad to a disc-specific set of surrounding pads (see the Magic ID design guide AN0198 in that fork). Those write-ups cover an older Timio: 20 discs, 6 languages, and a firmware file `L00/data.bin` on the SD card.
+> Backlit photos of current discs 3, 16 (two copies) and 24 show no such pattern. Every disc has the same three dark circles (two large ones at the top, a small one in the middle), which therefore cannot carry the disc number; they are probably for detecting that a disc is in place. The only disc-specific part is the NFC tag (antenna coil and chip). The current SD card (8 languages, 26+ discs) also has no `L00/data.bin`.
+> So current discs are most likely identified through the NFC tag, and Magic ID is probably the method of the older generation. Next step is still capturing the NTAG password (see above), e.g. with a ChameleonUltra (`hf mfu econfig --enable-log`, then `hf mfu edetect`) or a Flipper Zero.
 
 Measured on disc 24 (Kinderliedjes) with NFC Tools on Android, using raw NfcA commands.
 
