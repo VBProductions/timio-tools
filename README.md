@@ -65,7 +65,7 @@ Both describe an older Timio generation; current discs most likely use the NFC t
 
 ## Credits and licence
 
-- A1800 codec: JavaScript port of [John-K/a1800_codec](https://github.com/John-K/a1800_codec) (Apache-2.0). It gives byte-for-byte the same output as the original.
+- A1800 codec: JavaScript port of [John-K/a1800_codec](https://github.com/John-K/a1800_codec) (Apache-2.0). The decoder gives byte-for-byte the same output as the original; the encoder has a scaling fix since version 1.1 (see [docs/FORMAT.md](docs/FORMAT.md)).
 - Icons: [Lucide](https://lucide.dev) (ISC), see `third_party/lucide`.
 - Text to speech: [Piper](https://github.com/rhasspy/piper) voices through [vits-web](https://github.com/diffusionstudio/vits-web). These are loaded from the internet (jsDelivr and Hugging Face) only when you use text to speech; they are not part of this repo. Each voice has its own licence, see [piper-voices](https://huggingface.co/rhasspy/piper-voices). Text to speech works on the online page (GitHub Pages); when the page is opened as a local file the browser may block it.
 - This project: Apache-2.0, see `LICENSE` and `NOTICE`.
