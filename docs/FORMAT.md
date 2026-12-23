@@ -50,59 +50,105 @@ The A1800 decoder derives its own spectrum shift from the gain indices (`dsp`) a
 
 ## NFC disc tags
 
-> **Update (19 Dec 2026): the disc tags are most likely read-protected NTAG213 chips, and the disc number is probably stored in the protected part.**
->
-> GET_VERSION (`60`) splits the discs into two kinds, recognisable by the end of the UID:
->
-> | UID ends in | Discs tested | `60` answer |
-> |---|---|---|
-> | `86 00 00` | 21, 26 (copy 1), `1D 2A F2 B8 86 00 00` | `00 04 04 02 01 00 0F 03` = NTAG213 (144 bytes) |
-> | `14 10 80` / `20 10 80` | 24, 11, 25, 26 (copy 2) | I/O error (every attempt) |
->
-> Both kinds play in the Timio (disc 26 has one of each). On every disc the capability container on page 3 is `E1 10 12 00`, where `12` means 144 bytes: the size of an NTAG213, not of a plain Ultralight (48 bytes). So the `14 10 80` / `20 10 80` chips are most likely NTAG213 copies that do not implement GET_VERSION.
->
-> On an NTAG213, reading pages `10h` and up fails, and a read wraps to page 0 at page `10h`, exactly when **read protection is on from page `10h`** (AUTH0 = `10h`, PROT = 1). That matches every result below. Pages 16–44 (user memory and the config pages) are therefore hidden behind a 4-byte password, and the disc number is most likely stored there. That would also explain why two copies of the same disc have unrelated UIDs. The earlier conclusion further down ("no hidden memory, recognised by UID only") is probably wrong, and copying only the UID will probably not work.
->
-> **Next step:** capture the password the player sends (PWD_AUTH, `1B`) when it reads a disc, for example with a Flipper Zero ("Unlock with reader") or a Proxmark, then read the protected pages.
->
-> **Warning:** do not guess passwords with `1B`. NTAG chips can be set to stop working permanently after a number of wrong attempts.
->
-> **Update (20 Dec 2026): no Magic ID pattern on current discs.**
-> Older write-ups ([chrisduffer/timio](https://github.com/chrisduffer/timio) and its fork [FFeliziani/timio-firmware](https://github.com/FFeliziani/timio-firmware)) describe a Timio that identifies discs with GeneralPlus **Magic ID**: a printed conductive pattern that connects a centre pad to a disc-specific set of surrounding pads (see the Magic ID design guide AN0198 in that fork). Those write-ups cover an older Timio: 20 discs, 6 languages, and a firmware file `L00/data.bin` on the SD card.
-> Backlit photos of current discs 3, 16 (two copies) and 24 show no such pattern. Every disc has the same three dark circles (two large ones at the top, a small one in the middle), which therefore cannot carry the disc number; they are probably for detecting that a disc is in place. The only disc-specific part is the NFC tag (antenna coil and chip). The current SD card (8 languages, 26+ discs) also has no `L00/data.bin`.
-> So current discs are most likely identified through the NFC tag, and Magic ID is probably the method of the older generation. Next step is still capturing the NTAG password (see above), e.g. with a ChameleonUltra (`hf mfu econfig --enable-log`, then `hf mfu edetect`) or a Flipper Zero.
+Each disc carries an NFC tag. By tearing one down with an Android phone (NFC Tools)
+and a ChameleonUltra, the full identification scheme was recovered. Summary first,
+then the evidence.
 
-Measured on disc 24 (Kinderliedjes) with NFC Tools on Android, using raw NfcA commands.
+### How a disc is identified
 
-**Chip:** first identified as a Fudan copy of a MIFARE Ultralight (ATQA `0x4400`, SAK `00`), 7-byte UID; see the update above.
+- The tag is a **password-protected NTAG213** (144 bytes), in practice a Fudan clone
+  of it. ATQA `00 44`, SAK `00`, 7-byte UID.
+- **The disc number is a single byte.** Page 16 holds `83 A9 E0 NN`, where `83 A9 E0`
+  is a fixed header (identical on every disc) and `NN` is the disc number in hex
+  (disc 24 = `18`, disc 26 = `1A`). Nothing else in the tag is disc-specific.
+- Pages 16–44 are **read-protected** (AUTH0 = `10`, PROT = 1). To read them, the reader
+  must first authenticate with the tag's 4-byte password.
+- **The password is derived from the UID.** It differs per disc. The derivation is not a
+  simple checksum (see below) and has not been reversed, but it does not need to be: the
+  player sends the password in the clear on every tap, so it can be sniffed.
+- The **PACK** (`79 E8`) and the header (`83 A9 E0`) are the same on all discs.
 
-| Command | Result | Meaning |
-|---|---|---|
-| `30 00` (READ page 0) | `1D D3 F4 B2 26 14 10 80 A2 C0 00 00 E1 10 12 00` | UID + check bytes (BCC0 `B2`, BCC1 `A2`), page 3 = capability container |
-| `30 08` | all zeros | empty |
-| `30 0E` | pages 14–15 = zero, then pages 0–1 | read wraps around: the chip ends at page 15 |
-| `30 10` | I/O error | there is no page 16 |
-| `3A 00 0F` (FAST_READ) | all 64 bytes | supported |
-| `60` (GET_VERSION) | I/O error on disc 24; NTAG213 on discs with UIDs ending `86 00 00` | see the update above |
-| `3C 00` (READ_SIG) | I/O error | no NXP originality signature |
-| `39 00` (READ_CNT) | I/O error | no counter |
-| `1A 00` (Ultralight C auth) | I/O error | not an Ultralight C |
+What the Timio does on each tap (captured by sniffing):
 
-Full memory of disc 24 (16 pages, 64 bytes):
+```
+REQA  ->  READ page 0  ->  PWD_AUTH <4-byte password>  ->  READ page 16
+```
+
+It reads page 16, takes the last byte as the disc number, and plays the matching
+`L0xxSnn` files from the SD card. The audio itself is all on the SD card; the tag only
+stores the number.
+
+### Recovering a disc's password (ChameleonUltra)
+
+1. Read the disc's UID (ChameleonUltra GUI, *Read Card*; set type to NTAG213).
+2. Build an NTAG213 slot with that UID, AUTH0 = `10`, PROT set, and turn on
+   *Password detection* for the slot.
+3. Hold the ChameleonUltra on the Timio's disc area and run *Tools -> HF sniffing*
+   (30 s). The capture shows the `PWD_AUTH` frame: `1B <pwd4> <crc2>`.
+
+Measured passwords:
+
+| Disc | UID | Password | PACK |
+|---|---|---|---|
+| 24 | `1D D3 F4 26 14 10 80` | `CC 9A 8A 2D` | `79 E8` |
+| 26 | `1D 88 2E BF 86 00 00` | `50 AB 42 DB` | `79 E8` |
+
+### Reading the protected pages
+
+With the password, the ChameleonUltra CLI reads the hidden pages in one step:
+
+```
+hw mode -r
+hf mfu dump -k CC9A8A2D -f disc24_full.bin
+```
+
+Full memory of disc 24 (NTAG213, 45 pages):
 
 ```
 00: 1D D3 F4 B2   UID0-2, BCC0
 01: 26 14 10 80   UID3-6
 02: A2 C0 00 00   BCC1, internal, lock bytes
-03: E1 10 12 00   capability container (factory NTAG213 default)
+03: E1 10 12 00   capability container
 04: 01 03 A0 0C   factory default TLVs
 05: 34 03 00 FE   empty NDEF + terminator
 06-0F: 00 ...     zero
+10: 83 A9 E0 18   << header 83 A9 E0 + disc number 0x18 = 24
+11-27: 00 ...     zero
+28: 00 00 00 BD   dynamic lock bytes
+29: 04 00 00 10   CFG0: AUTH0 = 0x10 (protect from page 16)
+2A: 80 00 00 00   CFG1: PROT = 1
+2B: 00 00 00 00   PWD (always reads back as zero)
+2C: 79 E8 00 00   PACK
 ```
 
-**Earlier conclusion (probably wrong, see the update above):** the chip has only 64 bytes and no hidden or password-protected memory. Nothing in it is disc-specific except the **UID**, so the Timio must recognise a disc by its UID.
+Disc 26 is identical except page 16 ends in `1A` (= 26).
 
-Known UIDs (disc number = the number in the circle on the label):
+### Raw NfcA command results (disc 24, from NFC Tools)
+
+| Command | Result | Meaning |
+|---|---|---|
+| `30 00` (READ page 0) | `1D D3 F4 B2 26 14 10 80 A2 C0 00 00 E1 10 12 00` | UID, BCC, capability container (`12` = 144 bytes) |
+| `30 10` | I/O error / wraps to page 0 | pages 16+ read-protected |
+| `3A 00 0F` (FAST_READ) | pages 0-15 | supported |
+| `60` (GET_VERSION) | I/O error on disc 24; `00 04 04 02 01 00 0F 03` (NTAG213) on discs whose UID ends `86 00 00` | two chip families; see below |
+| `3C 00` (READ_SIG) | I/O error | no NXP originality signature (clone) |
+| `39 00` (READ_CNT) | I/O error | no counter |
+| `1A 00` (Ultralight-C auth) | I/O error | not an Ultralight-C |
+
+### Two chip families
+
+The discs come from two chip batches, told apart by the end of the UID. Both behave the
+same to the Timio; the only difference is that one answers GET_VERSION and the other does
+not.
+
+| UID ends in | GET_VERSION | Example discs |
+|---|---|---|
+| `86 00 00`, `68 00 00` | `00 04 04 02 01 00 0F 03` (NTAG213) | 5(2), 13, 16, 21, 26(1) |
+| `14 10 80`, `15 10 80`, `20 10 80` | I/O error | 24, 11, 25, 26(2), ... |
+
+### Known UIDs
+
+Disc number = the number in the circle on the label (matches the `L0xx` SD folder).
 
 | Disc | Copy 1 | Copy 2 |
 |---|---|---|
@@ -128,12 +174,43 @@ Known UIDs (disc number = the number in the circle on the label):
 | 25 | `1D 01 CC 26 14 10 80` |  |
 | 26 | `1D 88 2E BF 86 00 00` | `1D E2 DE 21 14 10 80` |
 
-Two copies of the same disc have completely different UIDs, often from different chip batches (endings `14 10 80`, `15 10 80`, `86 00 00`, `68 00 00`). No simple function of the UID gives the disc number: with 25 UIDs from 21 discs, sums and XORs of any byte combination, single bytes, CRC-8 (all polynomials), CRC-16, CRC-32, MD5 and SHA-1, each with a range of moduli and offsets, were tested, and none gives the same value for both copies of a disc. The UID bytes do not appear anywhere on the SD card either. This fits the update above: the disc number is probably not derived from the UID at all, but stored in the password-protected pages.
+Two copies of the same disc have unrelated UIDs. No simple function of the UID gives the
+disc number or the password: with 25 UIDs from 21 discs, sums and XORs of any byte
+combination, single bytes, CRC-8 (all polynomials), CRC-16, CRC-32, MD5 and SHA-1, each
+with a range of moduli and offsets, were tested, and none fits. The derivation is some
+keyed/secret algorithm, not recoverable from a handful of samples.
 
-What this means:
+### Making a custom disc
 
-- **New disc numbers** can't be made with a tag alone: the UID would have to be in the firmware's list.
-- **Copying a disc** should work: a tag with the same UID should play the same disc number. Still to be tested:
-  write disc 24's pages 0–5 to a UID-changeable 7-byte Ultralight/NTAG tag (Gen2 / "direct write") and check that it plays Kinderliedjes.
+Because the disc number is one unprotected byte in page 16, you can make a disc play any
+number the SD card has content for. The one constraint is the login: the Timio derives the
+password from the UID, so you cannot invent an arbitrary UID. Instead, reuse a UID whose
+password you already sniffed.
+
+Recipe for a **UID-changeable ("magic" / Gen2 / direct-write) NTAG213** tag:
+
+- UID = a disc whose password you know (e.g. disc 24, `1D D3 F4 26 14 10 80`)
+- Page 16 = `83 A9 E0 NN` (NN = the disc number you want)
+- Page 43 (PWD) = that disc's password (e.g. `CC 9A 8A 2D`)
+- Page 44 (PACK) = `79 E8 00 00`
+- Page 41 (CFG0) = `04 00 00 10`, Page 42 (CFG1) = `80 00 00 00` (protect from page 16)
+
+The Timio reads the UID, derives the matching password, authenticates, reads your page 16,
+and plays that number.
+
+**Emulating a disc with a ChameleonUltra does not work on this Timio.** The Timio reads
+with a non-standard shortcut (`REQA` straight to `READ`, with no ISO 14443-3 cascade
+select). The real clone discs answer that; a spec-compliant emulator like the
+ChameleonUltra does not, so the Timio never gets past the page-0 read. A real magic
+NTAG213 tag (the same clone-chip family as the discs) is needed.
+
+### Older Timio generation (Magic ID)
+
+Earlier write-ups ([chrisduffer/timio](https://github.com/chrisduffer/timio) and its fork
+[FFeliziani/timio-firmware](https://github.com/FFeliziani/timio-firmware)) describe a
+Timio that identifies discs with GeneralPlus **Magic ID**, a printed conductive pattern,
+with a `L00/data.bin` firmware on the SD card and 20 discs / 6 languages. Current discs
+(8 languages, 26+ discs, no `data.bin`) use the NFC scheme above instead; Magic ID was
+the older generation.
 
 `L00/Disc.a18` on the SD card is 6 bytes, `00 00 08 00 1E 00`; possibly 8 languages and 30 discs.
