@@ -180,12 +180,13 @@ combination, single bytes, CRC-8 (all polynomials), CRC-16, CRC-32, MD5 and SHA-
 with a range of moduli and offsets, were tested, and none fits. The derivation is some
 keyed/secret algorithm, not recoverable from a handful of samples.
 
-### Making a custom disc
+### Making a custom disc (physical tag)
 
 Because the disc number is one unprotected byte in page 16, you can make a disc play any
-number the SD card has content for. The one constraint is the login: the Timio derives the
-password from the UID, so you cannot invent an arbitrary UID. Instead, reuse a UID whose
-password you already sniffed.
+number the SD card has content for. On a **physical** tag the constraint is the login: a
+real NTAG213 enforces its password, so the Timio-derived password must match the tag's
+stored password. Since the derivation from the UID is not reversible (above), reuse a UID
+whose password you already sniffed.
 
 Recipe for a **UID-changeable ("magic" / Gen2 / direct-write) NTAG213** tag:
 
@@ -198,11 +199,77 @@ Recipe for a **UID-changeable ("magic" / Gen2 / direct-write) NTAG213** tag:
 The Timio reads the UID, derives the matching password, authenticates, reads your page 16,
 and plays that number.
 
-**Emulating a disc with a ChameleonUltra does not work on this Timio.** The Timio reads
-with a non-standard shortcut (`REQA` straight to `READ`, with no ISO 14443-3 cascade
-select). The real clone discs answer that; a spec-compliant emulator like the
-ChameleonUltra does not, so the Timio never gets past the page-0 read. A real magic
-NTAG213 tag (the same clone-chip family as the discs) is needed.
+### Emulating a disc with a ChameleonUltra (works, with a one-line firmware patch)
+
+A **stock** ChameleonUltra does not drive this Timio: the Timio skips the ISO 14443-3
+cascade/SELECT and issues a data command (`READ`) straight after `REQA`, like the
+non-compliant Fudan clone discs it was built around. Stock firmware rejects a data command
+in the READY state ("incorrect cascade level") and resets, so the Timio loops on the first
+read. (An earlier version of this page wrongly concluded emulation was impossible — it is
+not; it only needs the firmware to tolerate that shortcut.)
+
+One change to `firmware/application/src/rfid/nfctag/hf/nfc_14a.c` fixes it. In the
+READY-state handler, the `default:` case (an unexpected, non-cascade command) is made to
+treat the command as an implicit activation and hand it to the tag handler instead of
+rejecting it:
+
+```c
+default: {
+    // Some readers (GeneralPlus toy players such as the Timio) skip the
+    // anticollision/SELECT handshake and issue a data command (READ, PWD_AUTH)
+    // directly in READY, like the Fudan clones they emulate. Treat it as an
+    // implicit activation. The preceding REQA already reset the session, and
+    // compliant readers never send data commands here, so standard readers are
+    // unaffected.
+    if (m_tag_handler.cb_state != NULL) {
+        m_tag_state_14a = NFC_TAG_STATE_14A_ACTIVE;
+        m_tag_handler.cb_state(p_data, szDataBits);
+        return;
+    }
+    // ... original "incorrect cascade level" reject ...
+}
+```
+
+With this patched firmware, a ChameleonUltra emulating an NTAG213 that holds disc 24's (or
+26's) data drives the Timio and plays the disc — no magic sticker needed.
+
+**Emulation does not need the password.** The ChameleonUltra's NTAG213 emulation returns
+its configured PACK for any `PWD_AUTH`, so whatever password the Timio sends is accepted.
+For emulation, only the **UID**, the **disc-number byte** and **PACK = `79 E8`** matter.
+
+> Open question: sniffing the Timio against the *emulated* disc 24 showed it sending
+> password `99 6B 56 D4`, not the `CC 9A 8A 2D` sniffed from the *real* disc 24 — same UID,
+> same pages 0-3. Why the Timio-sent password differs is unresolved. It does not affect
+> emulation (which ignores the password), but the real-disc password table should be
+> re-verified before trusting it for physical clones.
+
+#### Seeing the exchange (`hf14a_sniff`)
+
+Current ChameleonUltra firmware has an HF-14A sniff command (data command `2020`,
+`ChameleonCMD.hf14a_sniff`). Unlike the password-detection feature, it logs **every** frame
+while the device emulates, so it captures the whole Timio↔tag exchange — this is how the
+flow below was recorded. Put the device in tag mode on the disc slot, start the sniff, and
+tap it on the Timio. Captured exchange (emulated disc 24):
+
+```
+TIMIO ->  26                 REQA
+TAG   ->  44 00              ATQA
+TIMIO ->  30 01 ...          READ   (no SELECT first)
+TAG   ->  1D D3 F4 B2 26 14 10 80 A2 C0 00 00 E1 10 12 00   UID + CC
+TIMIO ->  1B 99 6B 56 D4 ... PWD_AUTH
+TAG   ->  79 E8              PACK
+TIMIO ->  30 21 ...          READ   (disc-number word)
+TAG   ->  83 A9 E0 18 ...    header + disc number 0x18 = 24
+```
+
+The `REQA -> READ` with no SELECT is exactly the quirk the firmware patch handles.
+
+#### Any disc number across the 8 slots
+
+Since the number is one byte and the password is irrelevant to the emulation, clone a
+working disc slot into another slot and change the `NN` in `83 A9 E0 NN`. One captured disc
+(its UID reused unchanged) becomes all eight ChameleonUltra slots, each a different number
+whose SD-card audio you have.
 
 ### Older Timio generation (Magic ID)
 
