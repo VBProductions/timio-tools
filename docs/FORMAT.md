@@ -237,11 +237,9 @@ With this patched firmware, a ChameleonUltra emulating an NTAG213 that holds dis
 its configured PACK for any `PWD_AUTH`, so whatever password the Timio sends is accepted.
 For emulation, only the **UID**, the **disc-number byte** and **PACK = `79 E8`** matter.
 
-> Open question: sniffing the Timio against the *emulated* disc 24 showed it sending
-> password `99 6B 56 D4`, not the `CC 9A 8A 2D` sniffed from the *real* disc 24 — same UID,
-> same pages 0-3. Why the Timio-sent password differs is unresolved. It does not affect
-> emulation (which ignores the password), but the real-disc password table should be
-> re-verified before trusting it for physical clones.
+This also gives a **chosen-input password oracle**: emulate any UID you like, let the Timio
+read it, and it sends `PWD_AUTH` with the password *it* computes for that UID — so you can
+read off `f(UID)` for arbitrary UIDs, instead of only the UIDs you physically own.
 
 #### Seeing the exchange (`hf14a_sniff`)
 
@@ -249,16 +247,21 @@ Current ChameleonUltra firmware has an HF-14A sniff command (data command `2020`
 `ChameleonCMD.hf14a_sniff`). Unlike the password-detection feature, it logs **every** frame
 while the device emulates, so it captures the whole Timio↔tag exchange — this is how the
 flow below was recorded. Put the device in tag mode on the disc slot, start the sniff, and
-tap it on the Timio. Captured exchange (emulated disc 24):
+tap it on the Timio.
+
+Note: the sniff hook fires **before** the firmware strips ISO 14443-A parity, so reader→tag
+frames in the raw buffer carry parity bits (a `PWD_AUTH` reads as 63 bits, not 56). Run them
+back through the firmware's `nfc_tag_14a_unwrap_frame` (a bit-mirror de-parity) to recover
+the real bytes. Captured and de-paritied exchange (emulated disc 24):
 
 ```
 TIMIO ->  26                 REQA
 TAG   ->  44 00              ATQA
-TIMIO ->  30 01 ...          READ   (no SELECT first)
+TIMIO ->  30 00 ...          READ page 0   (no SELECT first)
 TAG   ->  1D D3 F4 B2 26 14 10 80 A2 C0 00 00 E1 10 12 00   UID + CC
-TIMIO ->  1B 99 6B 56 D4 ... PWD_AUTH
+TIMIO ->  1B CC 9A 8A 2D ... PWD_AUTH  (password CC 9A 8A 2D — matches the real disc)
 TAG   ->  79 E8              PACK
-TIMIO ->  30 21 ...          READ   (disc-number word)
+TIMIO ->  30 10 ...          READ page 16  (disc-number word)
 TAG   ->  83 A9 E0 18 ...    header + disc number 0x18 = 24
 ```
 
