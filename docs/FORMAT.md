@@ -271,6 +271,10 @@ working disc slot into another slot and change the `NN` in `83 A9 E0 NN`. One ca
 (its UID reused unchanged) becomes all eight ChameleonUltra slots, each a different number
 whose SD-card audio you have.
 
+Confirmed: a slot cloned from disc 24 (UID `1D D3 F4 26 14 10 80` left unchanged) with the
+number byte changed from `18` to `1A` is played by the Timio as **disc 26** — the Timio
+selects the disc purely from that one byte, regardless of UID or password.
+
 ### Older Timio generation (Magic ID)
 
 Earlier write-ups ([chrisduffer/timio](https://github.com/chrisduffer/timio) and its fork
